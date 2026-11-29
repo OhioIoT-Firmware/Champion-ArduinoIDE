@@ -1,4 +1,5 @@
 
+
 #include "wifi_tools/wifi_tools.h"
 #include "Arduino.h"
 
@@ -22,38 +23,39 @@ void WiFi_Tools::log_status() {
 			case WL_CONNECTED:			Serial.print("CONNECTED"); 			break; // 3
 			case WL_CONNECT_FAILED:		Serial.print("CONNECT_FAILED"); 	break; // 4
 			case WL_CONNECTION_LOST:	Serial.print("CONNECTION_LOST"); 	break; // 5
-			case WL_DISCONNECTED:		Serial.print("DISCONNECTED"); 		break; // 6		
+			case WL_DISCONNECTED:		Serial.print("DISCONNECTED"); 		break; // 6
 		}
 
 		Serial.print("\t  rssi: ");
 		Serial.println(WiFi.RSSI());
-		
-	}	
-		
+
+	}
+
 }
 
 
 void WiFi_Tools::_log_event(WiFiEvent_t event, WiFiEventInfo_t info) {
 
-    Serial.print(" --- event: ");
+	Serial.print(" --- event: ");
 	Serial.print(event);
-    Serial.print("\t");
+	Serial.print("\t");
 
-    switch (event) {
+	switch (event) {
 
-        case ARDUINO_EVENT_WIFI_READY:					Serial.println("WIFI_READY"); 				break;	// 0 
-		case ARDUINO_EVENT_WIFI_SCAN_DONE:			  	Serial.println("WIFI_SCAN_DONE"); 			break;	// 1 
-		case ARDUINO_EVENT_WIFI_STA_START:			  	Serial.println("WIFI_STA_START"); 			break;	// 2 
-		case ARDUINO_EVENT_WIFI_STA_STOP:			   	Serial.println("WIFI_STA_STOP");  			break;	// 3 
-		case ARDUINO_EVENT_WIFI_STA_CONNECTED:		  	Serial.println("WIFI_STA_CONNECTED"); 		break;	// 4 
-		
-		case ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE:	Serial.println("WIFI_STA_AUTHMODE_CHANGE");	break;	// 6 
-		case ARDUINO_EVENT_WIFI_STA_GOT_IP:	 			Serial.println("WIFI_STA_GOT_IP");			break;	// 7 
-		case ARDUINO_EVENT_WIFI_STA_LOST_IP:			Serial.println("WIFI_STA_LOST_IP");   		break;	// 8 
+		case ARDUINO_EVENT_WIFI_READY:					Serial.println("WIFI_READY"); 				break;	// 0
+		case ARDUINO_EVENT_WIFI_SCAN_DONE:			  	Serial.println("WIFI_SCAN_DONE"); 			break;	// 1
+		case ARDUINO_EVENT_WIFI_STA_START:			  	Serial.println("WIFI_STA_START"); 			break;	// 2
+		case ARDUINO_EVENT_WIFI_STA_STOP:			   	Serial.println("WIFI_STA_STOP");  			break;	// 3
+		case ARDUINO_EVENT_WIFI_STA_CONNECTED:		  	Serial.println("WIFI_STA_CONNECTED"); 		break;	// 4
+
+		case ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE:	Serial.println("WIFI_STA_AUTHMODE_CHANGE");	break;	// 6
+		case ARDUINO_EVENT_WIFI_STA_GOT_IP:	 			Serial.println("WIFI_STA_GOT_IP");			break;	// 7
+		case ARDUINO_EVENT_WIFI_STA_LOST_IP:			Serial.println("WIFI_STA_LOST_IP");   		break;	// 8
 
 
-		case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:	   	Serial.print("WIFI_STA_DISCONNECTED");  	// 5 
-		
+		case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: {		// 5
+			Serial.print("WIFI_STA_DISCONNECTED");
+
 			int reason = info.wifi_sta_disconnected.reason;
 
 			Serial.print(" reason = ");
@@ -73,10 +75,10 @@ void WiFi_Tools::_log_event(WiFiEvent_t event, WiFiEventInfo_t info) {
 				case WIFI_REASON_ASSOC_NOT_AUTHED:                   Serial.println("ASSOC_NOT_AUTHED");		break;
 				case WIFI_REASON_DISASSOC_PWRCAP_BAD:                Serial.println("DISASSOC_PWRCAP_BAD");		break;
 				case WIFI_REASON_DISASSOC_SUPCHAN_BAD:               Serial.println("DISASSOC_SUPCHAN_BAD");	break;
-				case WIFI_REASON_BSS_TRANSITION_DISASSOC:            Serial.println("BSS_TRANS_DISASSOC");	break;
+				case WIFI_REASON_BSS_TRANSITION_DISASSOC:            Serial.println("BSS_TRANS_DISASSOC");		break;
 				case WIFI_REASON_IE_INVALID:                         Serial.println("IE_INVALID");				break;
 				case WIFI_REASON_MIC_FAILURE:                        Serial.println("MIC_FAILURE");				break;
-				case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:             Serial.println("4WAY_HANDSHAKE_TOUT");	break;
+				case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:             Serial.println("4WAY_HANDSHAKE_TOUT");		break;
 				case WIFI_REASON_GROUP_KEY_UPDATE_TIMEOUT:           Serial.println("GROUP_KEY_UPDATE_TOUT");	break;
 				case WIFI_REASON_IE_IN_4WAY_DIFFERS:                 Serial.println("IE_IN_4WAY_DIFFERS");		break;
 				case WIFI_REASON_GROUP_CIPHER_INVALID:               Serial.println("GROUP_CIPHER_INVALID");	break;
@@ -117,9 +119,15 @@ void WiFi_Tools::_log_event(WiFiEvent_t event, WiFiEventInfo_t info) {
 				case WIFI_REASON_CONNECTION_FAIL:                    Serial.println("CONNECTION_FAIL");			break;
 				case WIFI_REASON_AP_TSF_RESET:                       Serial.println("AP_TSF_RESET");			break;
 				case WIFI_REASON_ROAMING:                            Serial.println("ROAMING");					break;
+				default:                                             Serial.println("UNKNOWN");					break;
 
 			}
+			break;
+		}
 
-    }
+		default:
+			Serial.println();		// unlisted event: still end the line
+			break;
+	}
 
 }
