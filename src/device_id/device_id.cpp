@@ -24,7 +24,6 @@ void Device_ID::get_or_set(char * buffer) {
 		Serial.println("\t\tfailed to open the 'id' namespace");
 	} else {
 		
-
 		if ( _prefs.isKey("deviceID") ) {
 
 			String stored = _prefs.getString("deviceID");
@@ -33,8 +32,8 @@ void Device_ID::get_or_set(char * buffer) {
 				Serial.println("\txx stored deviceID was too long and was truncated");
 			}
 
-				Serial.print("\texisting deviceID: ");
-				Serial.println(buffer);
+			Serial.print("\texisting deviceID: ");
+			Serial.println(buffer);
 
 		} else {
 			

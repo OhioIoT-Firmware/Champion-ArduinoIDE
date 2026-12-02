@@ -2,9 +2,9 @@
 
 The **Champion** tier of the OhioIoT firmware SDK for ESP32.
 
-Connecting is simple: add the library, enter your WiFi and OhioIoT credentials, and upload.  There is no device registration.  The SDK keeps WiFi connected (it retries every 10 seconds) and keeps MQTT connected (it retries with backoff).
+Connecting is simple: add the library, enter your WiFi and OhioIoT credentials, and upload.  There is no device registration.  The SDK keeps WiFi connected (it retries every 10 seconds) and keeps MQTT connected (it retries every 5 seconds).
 
-Requirements: arduino-esp32 core **2.0.17** and PubSubClient 2.8 or later.  Core 3.x is not supported.
+Requirements: PubSubClient 2.8 or later.  PlatformIO defaults to `espressif32@8.0.0` (Arduino core 3.3.12), with `espressif32@7.1.3` (core 2.0.17) as the commented alternative in `platformio.ini`.  The Arduino IDE tiers work on core 3.3.12 (recommended) and 2.0.17.
 
 Docs for this tier: [ohioiot.com/docs/code-samples/champion](https://ohioiot.com/docs/code-samples/champion).  Using an AI coding tool?  Point it at this repo and [AGENTS.md](AGENTS.md).
 
@@ -13,7 +13,7 @@ This code is still in development.  Questions or feedback: [ohioiot.com/contact]
 
 ## Quick Start
 
-1. In Arduino IDE, add ESP32 board support if you do not already have it: **File -> Preferences**, set Additional Board Manager URLs to `https://espressif.github.io/arduino-esp32/package_esp32_index.json`, then **Tools -> Board -> Boards Manager**, install **esp32** by Espressif Systems, version **2.0.17**.  Core 3.x is not supported.
+1. In Arduino IDE, add ESP32 board support if you do not already have it: **File -> Preferences**, set Additional Board Manager URLs to `https://espressif.github.io/arduino-esp32/package_esp32_index.json`, then **Tools -> Board -> Boards Manager**, install **esp32** by Espressif Systems, version **3.3.12** (recommended).  Version **2.0.17** also works.
 2. **Tools -> Manage Libraries**, install **PubSubClient** by Nick O'Leary (2.8 or later).
 3. On GitHub, use the green **Code** button -> Download ZIP.  (The unzipped folder is named like `Minimalist-ArduinoIDE-main`.  That is expected.)
 4. Arduino IDE: **Sketch -> Include Library -> Add .ZIP Library**, and choose that ZIP.  If the IDE rejects the folder name, copy the unzipped folder into `Documents/Arduino/libraries/` (you can rename it to OhioIoT-Champion) and restart the IDE.
@@ -138,6 +138,18 @@ src/
 The controller lives in `src/controller/`.  It quarterbacks the remaining modules so that they can remain relatively unaware of each other.
 
 You do not need to edit the controller for this to work.  It is plain, readable source.  Open it any time to see how the pieces fit together, or tweak it to change how the framework behaves.  Nothing here is a black box.
+
+## Notes
+
+To print the Arduino core version at boot:
+
+```cpp
+Serial.printf("%d.%d.%d\n", ESP_ARDUINO_VERSION_MAJOR, ESP_ARDUINO_VERSION_MINOR, ESP_ARDUINO_VERSION_PATCH);
+```
+
+On PlatformIO, build flags that change the broker must be `MQTT_HOST` and `MQTT_PORT` (not `WIFI_*`).  Anything else falls back to the OhioIoT cloud broker.
+
+On Windows, compile once in PowerShell so PlatformIO can install its tools.  After that, Git Bash is fine.  Don't launch VS Code from Git Bash; Espressif's tools refuse MSYS/MinGW.
 
 *Find video tutorials on making IoT systems at the [YouTube channel](https://www.youtube.com/@ohioiot).*
 

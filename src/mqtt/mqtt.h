@@ -11,7 +11,7 @@
 #include <PubSubClient.h>
 #include <stddef.h>
 
-#define MQTT_RETRY_INTERVAL 3000    // first wait after a failed connect, in ms. later waits double (see mqtt.cpp)
+#define MQTT_RETRY_INTERVAL 5000    // ms between mqtt connect tries
 #define MQTT_CLIENT_ID_LEN 24
 
 // Expanded topics (username + device id + the rest) are built into this.
@@ -101,19 +101,13 @@ class Mqtt {
         // output empty) when the topic does not fit.
         bool _build_topic(const char * topic, char * output, size_t output_len);
         
-        // connect — exponential backoff between attempts. the wait is
-        // counted with millis() so loop() keeps running between tries.
+        // connect  time of the last failed try counted with millis() so loop() keeps running
         unsigned long _retry_timer = 0;
-        unsigned long _retry_base_ms = MQTT_RETRY_INTERVAL;   // next wait before jitter
-        unsigned long _retry_wait_ms = 0;                     // jittered wait we're counting
-        bool _retry_waiting = false;
         bool _is_first_connect = true;
 
         char _device_id[MQTT_CLIENT_ID_LEN] = {};
         char _username[33] = {};
         char _password[33] = {};
-        void _schedule_retry();
-        void _reset_retry();
 
         // publish
         void _publish(const char *, const char *);

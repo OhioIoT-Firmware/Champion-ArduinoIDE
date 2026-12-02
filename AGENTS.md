@@ -4,7 +4,7 @@ Notes for AI coding tools.  Read this before you review or change a sketch that 
 
 ## What this is
 
-ESP32 firmware SDK that connects a device to the OhioIoT MQTT broker (`mqtt.ohioiot.com`, port 8883, TLS, CA built in).  Connecting is simple: add the library, enter WiFi and OhioIoT credentials, and there is no device registration.  The SDK keeps WiFi (fixed 10 second retry) and MQTT (retry with backoff) connected.
+ESP32 firmware SDK that connects a device to the OhioIoT MQTT broker (`mqtt.ohioiot.com`, port 8883, TLS, CA built in).  Connecting is simple: add the library, enter WiFi and OhioIoT credentials, and there is no device registration.  The SDK keeps WiFi (fixed 10 second retry) and MQTT (fixed 5 second retry) connected.
 
 This is the **Champion** tier.  Tiers stack: Minimalist, then Scaler, then Champion.  Modules in this tier: `controller`, `_certificates`, `device_id`, `wifi_tools`, `mqtt`, `events`, `messages`, `metrics`, `monitor`, `json`, `ota`, `power`, `provisioner`, `settings`.
 
@@ -48,13 +48,12 @@ The `messages` router sees each message first.  Anything it doesn't claim falls 
 
 ## Requirements
 
-- arduino-esp32 core 2.0.17.  Core 3.x is not supported.
-- PlatformIO: the official `espressif32` platform (core 2.x, tested on 6.13.0), not pioarduino.  Arduino IDE: esp32 boards package 2.0.17.
+- PlatformIO defaults to `espressif32@8.0.0` (Arduino core 3.3.12).  `espressif32@7.1.3` (core 2.0.17) is the commented alternative.  Arduino IDE: esp32 boards package 3.3.12 (recommended), or 2.0.17.
 - PubSubClient 2.8 or later.
 
 ## Common mistakes to check
 
-- Wrong core: 3.x, or the pioarduino platform.
+- Wrong core: Arduino IDE should use 3.3.12 (recommended) or 2.0.17.  PlatformIO should stay on the pinned `espressif32@8.0.0`, or the commented `7.1.3` alternative.
 - `controller.loop()` missing from `loop()`.
 - `delay()` or other blocking code in `loop()`, so `controller.loop()` runs rarely and connections drop.  Time work with `millis()`.
 - Publishing before `mqtt.is_connected` is true, including from `setup()`.  MQTT connects later, inside `controller.loop()`.
