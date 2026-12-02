@@ -37,7 +37,7 @@ class Messages {
 
 
 		// Route-specific handlers.  The framework calls these when it
-		// detects a matching topic (settings / command / ota / clear_counters
+		// detects a matching topic (settings / command / clear_counters
 		// / restart).  All are registered by the controller — except
 		// set_command_handler, which the user registers from main.cpp.
 

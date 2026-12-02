@@ -12,10 +12,10 @@ void Messages::_print_message(char * topic, char * payload) {
 	Serial.print(topic);
 	Serial.print("\t\tpayload: ");
 
-	// The OTA route's payload IS the auth key.  A settings or command
-	// route carries a secret only when its name says so (password, token,
-	// api_key, ...).  Everything else — start, threshold, inbox text —
-	// is still printed in full.
+	// The OTA route's payload IS the auth key.
+	// A settings or command route carries a secret only when its name
+	// says so (password, token, api_key, ...).  Everything else — start,
+	// threshold, inbox text — is still printed in full.
     // same position as the router uses
     int first = mqtt.has_username() ? 2 : 1;
 
@@ -26,7 +26,8 @@ void Messages::_print_message(char * topic, char * payload) {
 	bool hide = false;
 	if (strcmp(route, "ota") == 0) {
 		hide = true;
-	} else if (strcmp(route, "settings") == 0 || strcmp(route, "command") == 0) {
+	}
+	if (strcmp(route, "settings") == 0 || strcmp(route, "command") == 0) {
         _get_segment(topic, first + 1, name, sizeof(name));
 		hide = name_is_secret(name);
 	}
