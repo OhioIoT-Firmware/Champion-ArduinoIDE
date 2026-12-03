@@ -300,7 +300,7 @@ void Controller::_publish_settings_snapshot() {
 	if (_settings_snapshot_sent) return;
 
 	if (settings.count() == 0) {
-		Serial.println("\t.. no settings table registered — settings features idle");
+		// Serial.println("\t.. no settings table registered — settings features idle\n");
 		_settings_snapshot_sent = true;
 		return;
 	}
