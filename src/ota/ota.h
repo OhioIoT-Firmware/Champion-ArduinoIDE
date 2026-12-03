@@ -23,6 +23,9 @@
 #endif
 
 
+// The scheme picks the transport: "https://..." uses TLS with the CA cert
+// from set_ca_cert(); "http://..." is plain TCP and the cert is ignored
+// (handy for a local server, e.g. -D OTA_HOST=\"http://192.168.1.2:7006\").
 #ifndef OTA_HOST
     #define OTA_HOST "https://ota.ohioiot.com"
 #endif
@@ -112,9 +115,6 @@ class OTA {
         unsigned long _rollback_threshold = ROLLBACK_THRESHOLD;
         bool _need_to_check_rollback_once;
         bool _update_is_pending_validation();
-        void _mark_firmware_as_valid_if_appropriate();
-        bool _update_firmware_http(char* url);
-        bool _update_firmware_https(char* url);
 
         // _http_events.cpp
         static esp_err_t _http_event_handler(esp_http_client_event_t * evt);

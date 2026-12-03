@@ -1,13 +1,13 @@
 
 
-#include "messages/messages.h"
+#include "router/router.h"
 
 #include "Arduino.h"
 #include "wifi_tools/serial_mask.h"
 #include "mqtt/mqtt.h"
 
 
-void Messages::_print_message(char * topic, char * payload) {
+void Router::_print_message(char * topic, char * payload) {
 	Serial.print("\ttopic: ");
 	Serial.print(topic);
 	Serial.print("\t\tpayload: ");
@@ -49,7 +49,7 @@ void Messages::_print_message(char * topic, char * payload) {
 
 
 
-void Messages::_get_segment(char * topic, int index, char * result, size_t result_len) {
+void Router::_get_segment(char * topic, int index, char * result, size_t result_len) {
     if (result == nullptr || result_len == 0) return;
     result[0] = '\0';
     if (topic == nullptr || index < 0) return;

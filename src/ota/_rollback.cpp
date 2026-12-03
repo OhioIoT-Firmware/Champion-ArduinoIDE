@@ -49,20 +49,9 @@ void OTA::mark_firmware_as_valid() {
 }
 
 
-void OTA::_mark_firmware_as_valid_if_appropriate() {
-
-	/**
-	 * 		if we're not requiring manual acceptance, then we can mark it valid after mqtt connects.
-	 * 		this should be getting called in main after mqtt connects.
-	 */
-
-	#ifndef REQUIRE_MANUAL_FIRMWARE_ACCEPT
-		Serial.println("\tREQUIRE_MANUAL_FIRMWARE_ACCEPT flag not set; accepting the firmware now; we have both Wifi and MQTT");
-		mark_firmware_as_valid();
-	#endif
-}
-
-
+// Auto-accept vs. manual-accept (REQUIRE_MANUAL_FIRMWARE_ACCEPT) is decided
+// in the controller's _report_boot_ota_outcome(), on first MQTT connect.
+// That's where mark_firmware_as_valid() is called in the default build.
 
 
 void OTA::rollback_and_reboot() {
@@ -204,5 +193,3 @@ bool OTA::was_rolled_back() {
 
     return rolled_back;
 }
-
-

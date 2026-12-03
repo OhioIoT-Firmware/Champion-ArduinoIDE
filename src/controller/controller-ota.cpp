@@ -21,7 +21,7 @@ void Controller::_handle_ota_reporting() {
 
 	// Outbound OTA messages publish under ~/~/response/ota/{tag}.  This
 	// matches the broader convention ~/~/response/{domain}/...  used by
-	// command responses (see messages.cpp), and keeps OTA traffic out of
+	// command responses (see router.cpp), and keeps OTA traffic out of
 	// any inbound subscription pattern so the broker can't echo our own
 	// progress back into the message dispatcher.
 

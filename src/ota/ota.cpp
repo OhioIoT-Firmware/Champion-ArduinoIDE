@@ -92,9 +92,6 @@ bool OTA::update_firmware(const char * group_name, const char * auth_key) {
     // the group name from the previous attempt.
     save_ota_group(group_name);
 
-    snprintf(_OTA_HOST, sizeof(_OTA_HOST), "%s/download/%s?auth_key=%s",
-             OTA_HOST, group_name, key_to_use);
-
     // _OTA_HOST still holds the real key — the HTTP client needs it.
     // Serial gets the same address with the key masked, so a log, a
     // screenshot, or a pasted forum post does not leak it.  The tail

@@ -6,7 +6,7 @@ Notes for AI coding tools.  Read this before you review or change a sketch that 
 
 ESP32 firmware SDK that connects a device to the OhioIoT MQTT broker (`mqtt.ohioiot.com`, port 8883, TLS, CA built in).  Connecting is simple: add the library, enter WiFi and OhioIoT credentials, and there is no device registration.  The SDK keeps WiFi (fixed 10 second retry) and MQTT (fixed 5 second retry) connected.
 
-This is the **Champion** tier.  Tiers stack: Minimalist, then Scaler, then Champion.  Modules in this tier: `controller`, `_certificates`, `device_id`, `wifi_tools`, `mqtt`, `events`, `messages`, `metrics`, `monitor`, `json`, `ota`, `power`, `provisioner`, `settings`.
+This is the **Champion** tier.  Tiers stack: Minimalist, then Scaler, then Champion.  Modules in this tier: `controller`, `_certificates`, `device_id`, `wifi_tools`, `mqtt`, `events`, `router`, `metrics`, `monitor`, `json`, `ota`, `power`, `provisioner`, `settings`, `counters`, `flags`.
 
 ## Files that matter
 
@@ -32,10 +32,10 @@ A user's own `.ino` lives in their sketch folder, not in this repo.  Read it aga
 
 ## Built-in message routes
 
-The `messages` router sees each message first.  Anything it doesn't claim falls through to your handler.
+The `router` sees each message first.  Anything it doesn't claim falls through to your handler.
 
 - `~/~/command/{name}`, and `~/{namespace}/command/{name}[/{code}]` for each name in `mqtt.set_command_namespaces(list)` (nullptr-terminated).
-- Command handler, set with `messages.set_command_handler(handler)`: `bool handler(const char * name, const char * payload, char * error)`.  Return true when the command is yours.  Leave `error` empty for success, or write the reason into it for failure.  The router then publishes `~/~/response/command/[{code}/]success` or `.../fail` with the error text.  Returning false means "not mine": no response, and the message falls through to your handler.
+- Command handler, set with `router.set_command_handler(handler)`: `bool handler(const char * name, const char * payload, char * error)`.  Return true when the command is yours.  Leave `error` empty for success, or write the reason into it for failure.  The router then publishes `~/~/response/command/[{code}/]success` or `.../fail` with the error text.  Returning false means "not mine": no response, and the message falls through to your handler.
 - `~/~/clear_counters` clears the event counters.  `~/~/restart` restarts the device.
 - The monitor publishes device identity and a heartbeat to `~/~/status` on its own.
 

@@ -14,7 +14,7 @@
 #include "device_id/device_id.h"
 #include "events/events.h"
 #include "json/json.h"
-#include "messages/messages.h"
+#include "router/router.h"
 #include "metrics/metrics.h"
 #include "monitor/monitor.h"
 #include "mqtt/mqtt.h"
@@ -113,12 +113,12 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 	mqtt.set_std_subscriptions(std_subscription_list);
 
 
-	messages.set_clear_counter_handler([](const char* code) {
+	router.set_clear_counter_handler([](const char* code) {
 		events.reset_all();   // wipes everything including starts and brown_outs
 		monitor.refresh_counters();
 	});
 
-	messages.set_restart_handler([](const char* code) {
+	router.set_restart_handler([](const char* code) {
 		Serial.println("\n\t### RESTARTING ###\n");
 		events.flush();		// persist any RAM-only counts before we go down; no-op if nothing pending
 		WiFi.disconnect();	// tell the router we left, so the next boot isn't a stale session
@@ -130,7 +130,7 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 
 	// SETTINGS ---------------------------------------------------------
 	//
-	// Remote update, quarterbacked.  The messages router hands us the key
+	// Remote update, quarterbacked.  The router hands us the key
 	// (from the topic ~/~/settings/{key}) and the raw value (the payload).
 	// We ask the settings module to apply it — it refuses unknown keys and
 	// oversized values — and then, applied or refused, we echo the value
@@ -139,9 +139,9 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 	// the input snaps back to the old one.  The dashboard never lies.
 	//
 	// Note the module boundaries: settings knows nothing about MQTT, and
-	// messages knows nothing about settings.  This lambda is the only
+	// router knows nothing about settings.  This lambda is the only
 	// place the two meet.
-	messages.set_settings_handler([](const char* key, const char* value) {
+	router.set_settings_handler([](const char* key, const char* value) {
 
 		settings.set(key, value);		// may refuse — that's fine, we echo either way
 
@@ -172,30 +172,30 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 	// OTA handler signature:
 	//   group_name comes from the topic (~/~/ota/{group_name})
 	//   auth_key   comes from the payload (raw string, not JSON)
-	messages.set_ota_handler([](const char* group_name, const char* auth_key) {
+	router.set_ota_handler([](const char* group_name, const char* auth_key) {
 		ota.update_firmware(group_name, auth_key);
 	});
 
 	// Cancel an in-flight download (manual abort from the messenger).
-	messages.set_ota_abort_handler([]() {
+	router.set_ota_abort_handler([]() {
 		ota.abort();
 	});
 
 	// Manually accept pending firmware.  This is the *required* path when
 	// REQUIRE_MANUAL_FIRMWARE_ACCEPT is set; in the default build it's harmless
 	// (the image is usually already accepted on MQTT connect).
-	messages.set_ota_accept_handler([]() {
+	router.set_ota_accept_handler([]() {
 		ota.mark_firmware_as_valid();
 		mqtt.publish("~/~/response/ota/accepted", ota.get_ota_group());
 	});
 
 	// Manually roll back to the previous image.  Reboots immediately; the next
 	// boot reports rolled_back via _report_boot_ota_outcome.
-	messages.set_ota_rollback_handler([]() {
+	router.set_ota_rollback_handler([]() {
 		ota.rollback_and_reboot();
 	});
 
-	mqtt.set_std_callback(messages.main_handler);	// router gets first look; user's raw handler runs for anything it doesn't claim
+	mqtt.set_std_callback(router.main_handler);	// router gets first look; user's raw handler runs for anything it doesn't claim
 
 }
 

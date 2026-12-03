@@ -23,11 +23,11 @@ using TrackedActionHandler = void (*)(const char * code);	// code is "" when unt
 
 
 
-class Messages {
+class Router {
 
 	public:
 
-		Messages();
+		Router();
 
 		// The framework router.  The controller gives this to
 		// mqtt.set_std_callback.  Returns true if it claimed the message;
@@ -91,4 +91,4 @@ class Messages {
 };
 
 
-extern Messages messages;
+extern Router router;
