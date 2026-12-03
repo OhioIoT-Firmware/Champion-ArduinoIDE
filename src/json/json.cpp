@@ -6,7 +6,6 @@ JSON::JSON() {}
 JSON json;
 
 
-// Where the next field sits in the object.
 enum JsonPlace { JSON_FIRST, JSON_NEXT, JSON_LAST, JSON_ONLY };
 
 
@@ -17,9 +16,7 @@ static void _warn_left_out(const char * key) {
 }
 
 
-// Append one field, or leave the buffer unchanged if it does not fit.
-// A closing '}' is added when a final field is dropped, so earlier fields
-// stay a valid object instead of an unclosed string.
+// a dropped last field still closes the object so earlier fields stay valid
 static void _append_field(char * buffer, size_t capacity, JsonPlace place,
                           const char * key, const char * value, bool quote) {
 
@@ -67,8 +64,6 @@ static void _append_field(char * buffer, size_t capacity, JsonPlace place,
 }
 
 
-// ---- bool: unquoted (true / false) ----
-
 void JSON::first_key(char * buffer, size_t buffer_size, const char * key, bool value) {
 	_append_field(buffer, buffer_size, JSON_FIRST, key, value ? "true" : "false", false);
 }
@@ -86,8 +81,7 @@ void JSON::one_key(char * buffer, size_t buffer_size, const char * key, bool val
 }
 
 
-// ---- float: unquoted (23.50) ----
-// 64 bytes holds the longest float printed with two decimal places.
+// 64 bytes holds a float with two decimal places
 
 void JSON::first_key(char * buffer, size_t buffer_size, const char * key, float value) {
 	char tmp[64];
@@ -114,8 +108,6 @@ void JSON::one_key(char * buffer, size_t buffer_size, const char * key, float va
 }
 
 
-// ---- int: unquoted (42) ----
-
 void JSON::first_key(char * buffer, size_t buffer_size, const char * key, int value) {
 	char tmp[16];
 	itoa(value, tmp, 10);
@@ -140,8 +132,6 @@ void JSON::one_key(char * buffer, size_t buffer_size, const char * key, int valu
 	_append_field(buffer, buffer_size, JSON_ONLY, key, tmp, false);
 }
 
-
-// ---- const char*: quoted ("hello") ----
 
 void JSON::first_key(char * buffer, size_t buffer_size, const char * key, const char * value) {
 	_append_field(buffer, buffer_size, JSON_FIRST, key, value, true);

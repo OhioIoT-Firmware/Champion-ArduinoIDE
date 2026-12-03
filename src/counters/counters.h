@@ -5,13 +5,11 @@
 #include <stdint.h>
 
 
-
-
 class Counters {
     public:
         Counters();
 
-		// uses 'counters' namespace
+		// nvs namespace is counters
 		int16_t get(const char* key, int16_t default_value = 0);
 		int16_t increment(const char* key);
 		int16_t decrement(const char* key);

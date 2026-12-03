@@ -16,14 +16,14 @@ void WiFi_Tools::log_status() {
 		_status_timer = millis();
 
 		switch (status) {
-			case WL_NO_SHIELD:			Serial.print("NO_SHIELD"); 			break; // 255
-			case WL_IDLE_STATUS:		Serial.print("IDLE_STATUS"); 		break; // 0
-			case WL_NO_SSID_AVAIL:		Serial.print("NO_SSID_AVAIL"); 		break; // 1
-			case WL_SCAN_COMPLETED:		Serial.print("SCAN_COMPLETED"); 	break; // 2
-			case WL_CONNECTED:			Serial.print("CONNECTED"); 			break; // 3
-			case WL_CONNECT_FAILED:		Serial.print("CONNECT_FAILED"); 	break; // 4
-			case WL_CONNECTION_LOST:	Serial.print("CONNECTION_LOST"); 	break; // 5
-			case WL_DISCONNECTED:		Serial.print("DISCONNECTED"); 		break; // 6
+			case WL_NO_SHIELD:			Serial.print("NO_SHIELD"); 			break;
+			case WL_IDLE_STATUS:		Serial.print("IDLE_STATUS"); 		break;
+			case WL_NO_SSID_AVAIL:		Serial.print("NO_SSID_AVAIL"); 		break;
+			case WL_SCAN_COMPLETED:		Serial.print("SCAN_COMPLETED"); 	break;
+			case WL_CONNECTED:			Serial.print("CONNECTED"); 			break;
+			case WL_CONNECT_FAILED:		Serial.print("CONNECT_FAILED"); 	break;
+			case WL_CONNECTION_LOST:	Serial.print("CONNECTION_LOST"); 	break;
+			case WL_DISCONNECTED:		Serial.print("DISCONNECTED"); 		break;
 		}
 
 		Serial.print("\t  rssi: ");
@@ -42,18 +42,18 @@ void WiFi_Tools::_log_event(WiFiEvent_t event, WiFiEventInfo_t info) {
 
 	switch (event) {
 
-		case ARDUINO_EVENT_WIFI_READY:					Serial.println("WIFI_READY"); 				break;	// 0
-		case ARDUINO_EVENT_WIFI_SCAN_DONE:			  	Serial.println("WIFI_SCAN_DONE"); 			break;	// 1
-		case ARDUINO_EVENT_WIFI_STA_START:			  	Serial.println("WIFI_STA_START"); 			break;	// 2
-		case ARDUINO_EVENT_WIFI_STA_STOP:			   	Serial.println("WIFI_STA_STOP");  			break;	// 3
-		case ARDUINO_EVENT_WIFI_STA_CONNECTED:		  	Serial.println("WIFI_STA_CONNECTED"); 		break;	// 4
+		case ARDUINO_EVENT_WIFI_READY:					Serial.println("WIFI_READY"); 				break;
+		case ARDUINO_EVENT_WIFI_SCAN_DONE:			  	Serial.println("WIFI_SCAN_DONE"); 			break;
+		case ARDUINO_EVENT_WIFI_STA_START:			  	Serial.println("WIFI_STA_START"); 			break;
+		case ARDUINO_EVENT_WIFI_STA_STOP:			   	Serial.println("WIFI_STA_STOP");  			break;
+		case ARDUINO_EVENT_WIFI_STA_CONNECTED:		  	Serial.println("WIFI_STA_CONNECTED"); 		break;
 
-		case ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE:	Serial.println("WIFI_STA_AUTHMODE_CHANGE");	break;	// 6
-		case ARDUINO_EVENT_WIFI_STA_GOT_IP:	 			Serial.println("WIFI_STA_GOT_IP");			break;	// 7
-		case ARDUINO_EVENT_WIFI_STA_LOST_IP:			Serial.println("WIFI_STA_LOST_IP");   		break;	// 8
+		case ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE:	Serial.println("WIFI_STA_AUTHMODE_CHANGE");	break;
+		case ARDUINO_EVENT_WIFI_STA_GOT_IP:	 			Serial.println("WIFI_STA_GOT_IP");			break;
+		case ARDUINO_EVENT_WIFI_STA_LOST_IP:			Serial.println("WIFI_STA_LOST_IP");   		break;
 
 
-		case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: {		// 5
+		case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: {
 			Serial.print("WIFI_STA_DISCONNECTED");
 
 			int reason = info.wifi_sta_disconnected.reason;
@@ -126,7 +126,7 @@ void WiFi_Tools::_log_event(WiFiEvent_t event, WiFiEventInfo_t info) {
 		}
 
 		default:
-			Serial.println();		// unlisted event: still end the line
+			Serial.println();
 			break;
 	}
 

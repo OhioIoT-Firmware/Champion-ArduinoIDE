@@ -35,5 +35,4 @@ const char OHIOIOT_CA_CERT[] = "-----BEGIN CERTIFICATE-----\n"
 	"-----END CERTIFICATE-----\n";
 
 
-
 		

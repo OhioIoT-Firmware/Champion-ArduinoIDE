@@ -1,20 +1,8 @@
 #pragma once
 
-// serial_mask.h
-//
-// Stand-ins for secrets that would otherwise be printed on the serial
-// monitor.  The real value is never modified — callers print the stand-in
-// and keep using the original for Wi-Fi, MQTT, and OTA.
-//
-//   empty            ->  "(not set)"
-//   1 to 4 chars     ->  "(set)"          a tail would reveal most of it
-//   5 to 7 chars     ->  "****" + last 2  e.g. ****ab
-//   8 or more chars  ->  "****" + last 4  e.g. ****ab12
-//
-// Not part of the sketch API.  The modules that log a secret include this
-// themselves.
+// stand-ins for secrets on serial  the real value is never modified
+// empty is (not set)  1 to 4 chars is (set)  5 to 7 is **** plus last 2  8 or more is **** plus last 4
 
-#include <stdio.h>
 #include <string.h>
 #include <ctype.h>
 #include <stddef.h>
@@ -23,16 +11,16 @@
 static inline void mask_secret_n(const char * secret, size_t len, char * out, size_t out_len) {
     if (out_len == 0) return;
     if (!secret || len == 0) {
-        snprintf(out, out_len, "(not set)");
+        strlcpy(out, "(not set)", out_len);
         return;
     }
     if (len <= 4) {
-        snprintf(out, out_len, "(set)");
+        strlcpy(out, "(set)", out_len);
         return;
     }
     size_t tail = (len >= 8) ? 4 : 2;
     if (out_len < 4 + tail + 1) {
-        snprintf(out, out_len, "(set)");
+        strlcpy(out, "(set)", out_len);
         return;
     }
     memcpy(out, "****", 4);
@@ -46,10 +34,7 @@ static inline void mask_secret(const char * secret, char * out, size_t out_len) 
 }
 
 
-// A settings key, command name, or HTTP header is treated as a secret when
-// one of its pieces (split on '_' or '-') is a password / token / key word.
-// "sleep_secs" and "threshold" are not.  "api_token" and "X-Api-Key" are.
-// Comparison ignores case.
+// a name is a secret when a piece split on _ or - is a password token or key word
 static inline bool _secret_word(const char * s, size_t n) {
     static const char * words[] = {
         "pass", "password", "passwd", "pwd",
@@ -79,7 +64,7 @@ static inline bool name_is_secret_n(const char * name, size_t n) {
         size_t start = i;
         while (i < n && name[i] != '_' && name[i] != '-') i++;
         if (_secret_word(name + start, i - start)) return true;
-        if (i < n) i++;   // step over the separator
+        if (i < n) i++;
     }
     return false;
 }
@@ -91,10 +76,7 @@ static inline bool name_is_secret(const char * name) {
 }
 
 
-// Replace secret query values (auth_key=, token=, password=, ...) inside a
-// URL or any other text.  Returns false when nothing secret was found, so
-// the caller can print the original line unchanged.  `out` is always
-// NUL-terminated.
+// replace secret query values such as auth_key in a url
 static inline bool _is_name_char(char c) {
     return isalnum((unsigned char)c) || c == '_' || c == '-';
 }
@@ -120,7 +102,7 @@ static inline bool mask_text_secrets(const char * text, char * out, size_t out_l
         bool secret = name_is_secret_n(name_start, (size_t)(name_end - name_start));
 
         while (p <= eq && o + 1 < out_len) out[o++] = *p++;
-        if (p <= eq) p = eq + 1;   // output full; still skip to the value
+        if (p <= eq) p = eq + 1;
 
         if (!secret) continue;
 
@@ -140,10 +122,7 @@ static inline bool mask_text_secrets(const char * text, char * out, size_t out_l
 }
 
 
-// Settings echoes are one JSON field: {"threshold":"2.5"}.
-// When that name is a secret, write a masked copy for the serial log.
-// Returns false when the line should be printed unchanged.
-// `out` is always NUL-terminated when this returns true.
+// when a json field name is a secret write a masked copy and never print the raw payload
 static inline bool mask_json_secret(const char * payload, char * out, size_t out_len) {
     if (!payload || out_len == 0) return false;
     if (payload[0] != '{' || payload[1] != '"') return false;
@@ -155,8 +134,6 @@ static inline bool mask_json_secret(const char * payload, char * out, size_t out
     size_t key_len = (size_t)(key_end - key_start);
     if (!name_is_secret_n(key_start, key_len)) return false;
 
-    // From here on the name is a secret, so never tell the caller to print
-    // the raw payload — even if the value is not a plain quoted string.
     const char * val_start = nullptr;
     size_t val_len = 0;
     if (key_end[1] == ':' && key_end[2] == '"') {
@@ -168,11 +145,19 @@ static inline bool mask_json_secret(const char * payload, char * out, size_t out
 
     char masked[16];
     if (val_start) mask_secret_n(val_start, val_len, masked, sizeof(masked));
-    else snprintf(masked, sizeof(masked), "(set)");
+    else strlcpy(masked, "(set)", sizeof(masked));
 
-    int n = snprintf(out, out_len, "{\"%.*s\":\"%s\"}", (int)key_len, key_start, masked);
-    if (n < 0 || (size_t)n >= out_len) {
-        snprintf(out, out_len, "(set)");
+    strlcpy(out, "{\"", out_len);
+    size_t o = strlen(out);
+    for (size_t i = 0; i < key_len && o + 1 < out_len; i++) {
+        out[o++] = key_start[i];
+    }
+    out[o] = '\0';
+    strlcat(out, "\":\"", out_len);
+    strlcat(out, masked, out_len);
+    size_t n = strlcat(out, "\"}", out_len);
+    if (n >= out_len) {
+        strlcpy(out, "(set)", out_len);
     }
     return true;
 }

@@ -61,7 +61,6 @@ const char CONFIG_PAGE[] PROGMEM = R"(
 )";
 
 
-
 const char SAVED_PAGE[] PROGMEM = R"(
 
 <!DOCTYPE HTML>
@@ -110,7 +109,6 @@ const char SAVED_PAGE[] PROGMEM = R"(
 </html>
 
 )";
-
 
 
 const char INSTRUCTIONS_PAGE[] PROGMEM = R"(

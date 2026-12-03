@@ -16,21 +16,15 @@ Monitor monitor;
 void Monitor::setup(int interval) {
 	events.load_all();
 	events.increment("starts");
-	metrics.check_all();		// here for brownout detection in controller
+	metrics.check_all();
 	_interval = interval;
 }
 
 
-
-
-// Heartbeat only ships what can have changed.  Static stuff (chip info,
-// MAC, reset reason, starts, brown_outs) was already sent in the boot packet.
-//
-// Defensive: if the boot packet never went out (e.g. mqtt wasn't
-// connected when send_all ran), ship it now on the first successful tick.
+// if the boot packet never went out ship it on the first successful tick
 void Monitor::send_heartbeat() {
 
-	// on mqtt connect, rewind the timer so the first heartbeat fires immediately
+	// rewind the timer on mqtt connect so the first heartbeat fires immediately
 	if (mqtt.is_connected && !_mqtt_was_connected) {
 		_heartbeat_timer = millis() - _interval;
 		_heartbeat_counter = 0;
@@ -70,16 +64,12 @@ void Monitor::send_heartbeat() {
 }
 
 
-
-
 void Monitor::refresh_counters() {
 	send_session();
 	send_counters();
 }
 
 
-// hardware identity — facts about the silicon itself.  identical across
-// every boot of this device, would only change if the hardware changed.
 void Monitor::send_identity() {
 
 	char buffer[160] = "";
@@ -94,9 +84,6 @@ void Monitor::send_identity() {
 }
 
 
-// firmware identity — sha256 of the running image (64 hex chars).  Shipped on
-// its own line because it's session-static (can't change without a reboot, and
-// a reboot re-runs the boot packet) and long enough to deserve its own message.
 void Monitor::send_firmware() {
 
 	char buffer[128] = "";
@@ -108,13 +95,7 @@ void Monitor::send_firmware() {
 }
 
 
-// session boot facts — vary per power cycle but frozen during the session.
-//   reset_reason     why this boot started (POWERON, BROWNOUT, PANIC, ...)
-//   starts           lifetime boot count
-//   wifi_brown_outs  lifetime brownout count
-//
-// brownouts are only ever detected at boot via esp_reset_reason, never
-// observed in-session, so they ride here.
+// brownouts are only detected at boot via the reset reason
 void Monitor::send_session() {
 
 	char buffer[126] = "";
@@ -132,7 +113,6 @@ void Monitor::send_session() {
 }
 
 
-// network identity — IP/SSID/DNS rarely change; MAC never does.
 void Monitor::send_network() {
 
 	char buffer[160] = "";
@@ -145,19 +125,7 @@ void Monitor::send_network() {
 }
 
 
-// ─────────────────────────────────────────────────────────────────────
-//  HEARTBEAT — dynamic only, two messages
-// ─────────────────────────────────────────────────────────────────────
-
-// the four counters that can actually change during a running session.
-// starts and wifi_brown_outs live in the boot packet — they're frozen
-// once we're up and ticking.
-//
-// spot_rssi rides along here as well, even though it's also in send_runtime.
-// RSSI is the single most useful field for diagnosing flaky links, and the
-// heartbeat alternates between counters and runtime — without this, rssi
-// only lands every other tick.  The duplication on send_all (boot) is
-// harmless; the win is rssi on every heartbeat.
+// rssi also rides on the counters heartbeat so it lands every tick not every other
 void Monitor::send_counters() {
 
 	char buffer[126] = "";
@@ -177,11 +145,6 @@ void Monitor::send_counters() {
 }
 
 
-// memory + signal + uptime — the stuff actually worth watching over time.
-// uptime_s pairs with the counters: lets you compute rates ("3 wifi drops
-// in 4 hours" vs "3 wifi drops in 30 seconds" are very different signals).
-//
-// spot_rssi shipped raw — cloud handles any smoothing.
 void Monitor::send_runtime() {
 
 	char buffer[126] = "";

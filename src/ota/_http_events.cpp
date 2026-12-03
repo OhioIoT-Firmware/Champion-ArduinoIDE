@@ -19,7 +19,6 @@ esp_err_t OTA::_http_event_handler(esp_http_client_event_t * evt) {
 
         case HTTP_EVENT_ON_CONNECTED:
             Serial.println(">> connected ..");
-            // reset counters at the start of each download
             total_bytes    = 0;
             bytes_received = 0;
             last_percent   = -1;
@@ -31,21 +30,27 @@ esp_err_t OTA::_http_event_handler(esp_http_client_event_t * evt) {
             break;
 
         case HTTP_EVENT_ON_HEADER:
-            // Content-Length and the other ordinary headers stay visible.
-            // Authorization, Cookie, and anything named like a token or
-            // key is masked — those values are secrets if a server sends them.
+            // mask authorization cookie and anything named like a token
             if (name_is_secret(evt->header_key)) {
                 char masked[16];
                 mask_secret(evt->header_value, masked, sizeof(masked));
-                Serial.printf(">> header: %s: %s\n", evt->header_key, masked);
+                Serial.print(">> header: ");
+                Serial.print(evt->header_key);
+                Serial.print(": ");
+                Serial.println(masked);
             } else {
-                // A redirect Location (or any other header) can echo the
-                // download URL, which still has ?auth_key= in it.
+                // a redirect location can echo the download url including auth_key
                 char scrubbed[256];
                 if (evt->header_value && mask_text_secrets(evt->header_value, scrubbed, sizeof(scrubbed))) {
-                    Serial.printf(">> header: %s: %s\n", evt->header_key, scrubbed);
+                    Serial.print(">> header: ");
+                    Serial.print(evt->header_key);
+                    Serial.print(": ");
+                    Serial.println(scrubbed);
                 } else {
-                    Serial.printf(">> header: %s: %s\n", evt->header_key, evt->header_value);
+                    Serial.print(">> header: ");
+                    Serial.print(evt->header_key);
+                    Serial.print(": ");
+                    Serial.println(evt->header_value);
                 }
             }
             if (strcasecmp(evt->header_key, "Content-Length") == 0) {
@@ -58,15 +63,23 @@ esp_err_t OTA::_http_event_handler(esp_http_client_event_t * evt) {
             if (total_bytes > 0) {
                 int percent = (bytes_received * 100) / total_bytes;
                 if (percent != last_percent) {
-                    Serial.printf("\r\t.. downloading: %3d%%  (%d / %d bytes)",
-                                  percent, bytes_received, total_bytes);
+                    Serial.print("\r\t.. downloading: ");
+                    if (percent < 10) Serial.print("  ");
+                    else if (percent < 100) Serial.print(" ");
+                    Serial.print(percent);
+                    Serial.print("%  (");
+                    Serial.print(bytes_received);
+                    Serial.print(" / ");
+                    Serial.print(total_bytes);
+                    Serial.print(" bytes)");
                     if (percent == 100) Serial.println();
                     last_percent  = percent;
-                    ota._percent  = percent;   // main loop reads this for MQTT
+                    ota._percent  = percent;
                 }
             } else {
-                // fallback if server didn't send Content-Length
-                Serial.printf("\r\t.. downloaded %d bytes", bytes_received);
+                Serial.print("\r\t.. downloaded ");
+                Serial.print(bytes_received);
+                Serial.print(" bytes");
             }
             break;
 

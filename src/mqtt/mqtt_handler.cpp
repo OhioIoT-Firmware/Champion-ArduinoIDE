@@ -16,10 +16,7 @@ void Mqtt::set_std_callback(StdMessageHandler handler) {
 
 void Mqtt::_callback_wrapper(char * topic, byte * payload, unsigned int length) {
     if (payload == nullptr) length = 0;
-    // Same constant as the packet buffer. Static, not a local array: if a
-    // sketch raises MQTT_BUFFER_SIZE, a big stack temporary in the
-    // callback can blow the loop task's stack. PubSubClient only calls us
-    // with a payload that already fit in its buffer, so this holds it.
+    // static not a stack array so a large mqtt_buffer_size cannot blow the loop task stack
     static char message[MQTT_BUFFER_SIZE];
     if (length >= sizeof(message)) {
         Serial.print("\txx incoming mqtt message truncated from ");
@@ -32,13 +29,10 @@ void Mqtt::_callback_wrapper(char * topic, byte * payload, unsigned int length) 
     if (length > 0) memcpy(message, payload, length);
     message[length] = 0;
 
-    // Framework router gets first look (Scaler/Champion only — nullptr otherwise).
-    // If it claims the message it returns true and we stop here.
     if (mqtt._std_handler != nullptr) {
         if (mqtt._std_handler(topic, message)) return;
     }
 
-    // Otherwise the user's raw handler runs (any tier, if they set one).
     if (mqtt._stored_handler != nullptr) {
         mqtt._stored_handler(topic, message);
     }

@@ -19,8 +19,7 @@ void Provisioner::_set_base_routes() {
         size_t ssid_len = strlcpy(_ssid, _web_server.arg("ssid").c_str(), WIFI_SSID_LEN);
         size_t pass_len = strlcpy(_pass, _web_server.arg("pass").c_str(), WIFI_PASS_LEN);
 
-        // A chopped password is a different password. Refuse it instead of
-        // saving the truncated text and pretending provisioning worked.
+        // a chopped password is a different password so refuse it instead of saving truncated text
         if (ssid_len >= WIFI_SSID_LEN || pass_len >= WIFI_PASS_LEN) {
             Serial.println("\txx SSID max is 32 characters and password max is 63 — not saved");
             _ssid[0] = '\0';
@@ -29,9 +28,7 @@ void Provisioner::_set_base_routes() {
             return;
         }
 
-        // SSID stays visible so you can see which network was saved.
-        // The password is masked — serial logs get copied into forum
-        // posts and videos
+        // ssid stays visible  the password is masked because serial logs get copied
         char masked_pass[16];
         mask_secret(_pass, masked_pass, sizeof(masked_pass));
         Serial.print("\n\tnew SSID: "); Serial.println(_ssid);

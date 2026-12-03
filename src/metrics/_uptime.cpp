@@ -5,11 +5,7 @@
 #include "Arduino.h"
 
 
-// uptime in SECONDS since this boot.
-//
-// raw millis() rolls over at ~49.7 days (uint32 ms).  we divide by 1000
-// before storing, which pushes rollover out to ~136 years on the same
-// uint32 — effectively never for a deployed device.
+// divide millis by 1000 so uint32 uptime in seconds will not roll over for decades
 
 
 void Metrics::_check_uptime(void) {

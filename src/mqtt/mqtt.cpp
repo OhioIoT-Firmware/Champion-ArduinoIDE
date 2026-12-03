@@ -4,9 +4,7 @@
 #include "Arduino.h"
 
 
-// Copy src into dest, always null-terminated. If src does not fit, dest is
-// cleared and a warning is printed — a chopped password or client id would
-// be a different credential, so it is not used at all.
+// a chopped password or client id would be a different credential so it is not used
 static bool _copy_or_drop(char * dest, size_t dest_len, const char * src, const char * label) {
     if (dest == nullptr || dest_len == 0) return false;
     if (src == nullptr) src = "";
@@ -24,18 +22,13 @@ static bool _copy_or_drop(char * dest, size_t dest_len, const char * src, const 
 }
 
 
-
 Mqtt::Mqtt() {}
 
 Mqtt mqtt;
 
 void Mqtt::setup(const char * mqtt_host, int mqtt_port, const char * username, const char * password, const char * device_id, const char * ca_cert) {
 
-	// NOTE: setCACert() / cert_pem store the POINTER to this string, not a copy.
-	// The cert text must stay alive for the whole connection / OTA download.
-	// OHIOIOT_CA_CERT is a global, so it's always safe. Only ever pass a cert
-	// with program-long lifetime (global, static, or string literal) — never a
-	// local buffer created inside a function, or the pointer goes stale.
+	// setcacert stores a pointer not a copy so the cert must have program-long lifetime  never pass a local buffer
 
     #ifndef ALLOW_INSECURE_MQTT
         _wifi_client.setCACert(ca_cert);
@@ -53,14 +46,8 @@ void Mqtt::setup(const char * mqtt_host, int mqtt_port, const char * username, c
         _copy_or_drop(_password, sizeof(_password), password, "mqtt password");
     #endif
 
-    // Before the first connect (that happens later, in maintain). The client
-    // allocates 256 bytes in its constructor. setBufferSize is what replaces
-    // it, and only when it returns true. Doing this after connect can leave
-    // getBufferSize() looking right while publish still refuses the message.
+    // set the packet size before connect  doing it after can leave publish refusing messages
     if (_mqtt_client.setBufferSize(MQTT_BUFFER_SIZE)) {
-        // Serial.print("\tmqtt packet buffer: ");
-        // Serial.print((unsigned)_mqtt_client.getBufferSize());
-        // Serial.println(" bytes");
     } else {
         Serial.print("\txx mqtt packet buffer stayed at ");
         Serial.print((unsigned)_mqtt_client.getBufferSize());
@@ -75,12 +62,8 @@ void Mqtt::maintain() {
 
     if (!_mqtt_client.connected() || !is_connected) {
 
-        // we just noticed a drop — was connected last we knew, isn't now.
-        // the controller counts drops from is_connected
         is_connected = false;
 
-        // first try after boot runs right away then wait MQTT_RETRY_INTERVAL after a failed try
-        // nothing here calls delay so loop() keeps running between tries
         if (_is_first_connect || millis() - _retry_timer >= MQTT_RETRY_INTERVAL) {
             Serial.println("\tmqtt connecting...");
 
@@ -119,9 +102,7 @@ void Mqtt::report_disconnect() {
 }
 
 
-// use by both publish and subscribe.
-// Returns false when the expanded topic does not fit. output is left empty
-// so the caller does not publish or subscribe to a chopped topic.
+// leave output empty when the topic does not fit so we never publish or subscribe to a chopped topic
 bool Mqtt::_build_topic(const char * topic, char * output, size_t output_len) {
     if (output == nullptr || output_len == 0) return false;
     output[0] = '\0';
@@ -131,26 +112,34 @@ bool Mqtt::_build_topic(const char * topic, char * output, size_t output_len) {
         return false;
     }
 
-    int wrote;
+    size_t wrote;
     if (topic[0] == '~' && topic[1] == '/' && topic[2] == '~' && topic[3] == '/') {
         if (has_username()) {
-            wrote = snprintf(output, output_len, "%s/%s/%s", _username, _device_id, topic + 4);
+            wrote = strlcpy(output, _username, output_len);
+            wrote = strlcat(output, "/", output_len);
+            wrote = strlcat(output, _device_id, output_len);
+            wrote = strlcat(output, "/", output_len);
+            wrote = strlcat(output, topic + 4, output_len);
         } else {
             // no username so the topic starts at the device id
-            wrote = snprintf(output, output_len, "%s/%s", _device_id, topic + 4);
+            wrote = strlcpy(output, _device_id, output_len);
+            wrote = strlcat(output, "/", output_len);
+            wrote = strlcat(output, topic + 4, output_len);
         }
     } else if (topic[0] == '~' && topic[1] == '/') {
         if (has_username()) {
-            wrote = snprintf(output, output_len, "%s/%s", _username, topic + 2);
+            wrote = strlcpy(output, _username, output_len);
+            wrote = strlcat(output, "/", output_len);
+            wrote = strlcat(output, topic + 2, output_len);
         } else {
             // no username so the leading ~/ is dropped
-            wrote = snprintf(output, output_len, "%s", topic + 2);
+            wrote = strlcpy(output, topic + 2, output_len);
         }
     } else {
-        wrote = snprintf(output, output_len, "%s", topic);
+        wrote = strlcpy(output, topic, output_len);
     }
 
-    if (wrote < 0 || (size_t)wrote >= output_len) {
+    if (wrote >= output_len) {
         Serial.print("\txx topic too long — not used: ");
         Serial.println(topic);
         output[0] = '\0';

@@ -1,7 +1,6 @@
 
 
 
-
 #include "mqtt/mqtt.h"
 #include "Arduino.h"
 #include "wifi_tools/serial_mask.h"
@@ -82,16 +81,12 @@ void Mqtt::_publish(const char * topic, const char * payload) {
         padEnd(topic_build, 30);
         Serial.print("  ");
         if (payload && payload[0]) {
-            // Settings echoes look like {"api_token":"the-real-value"}.
-            // Mask that on the serial line only.  The bytes published to
-            // the broker are still the real payload, and ordinary fields
-            // such as {"threshold":"2.5"} are printed unchanged.
+            // mask secrets on the serial line only  the broker still gets the real payload
             char redacted[256];
             if (mask_json_secret(payload, redacted, sizeof(redacted))) {
                 Serial.println(redacted);
             } else if (mask_text_secrets(payload, redacted, sizeof(redacted))) {
-                // A published reading that happens to contain ?auth_key= or
-                // password= is masked on the serial line only.
+                // mask secrets on the serial line only  the broker still gets the real payload
                 Serial.println(redacted);
             } else {
                 Serial.println(payload);
@@ -100,10 +95,7 @@ void Mqtt::_publish(const char * topic, const char * payload) {
             Serial.println("[ empty ]");
         }
 
-        // Same ceiling PubSubClient enforces: a 5-byte header reserve, a
-        // 2-byte topic-length field, then the topic and the payload. The
-        // library returns false and sends nothing, with no reason. Check
-        // first so a too-big JSON payload is obvious on the serial monitor.
+        // pubsubclient drops oversized packets silently so we check first
         const size_t packet_bytes = (size_t)MQTT_MAX_HEADER_SIZE + 2
             + strlen(topic_build) + strlen(payload);
         const uint16_t buffer_size = _mqtt_client.getBufferSize();

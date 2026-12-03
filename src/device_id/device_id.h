@@ -1,9 +1,6 @@
 
 
 
-
-
-
 #pragma once
 
 #ifndef DEVICE_ID_LEN

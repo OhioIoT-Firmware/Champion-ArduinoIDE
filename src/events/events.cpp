@@ -19,7 +19,7 @@ void Events::load_all() {
 		return;
 	}
 
-	// missing key just returns 0 — no preemptive write, no default seeding.
+	// missing key returns 0 with no nvs write so defaults are not seeded
 	starts          = _prefs.getUInt("starts",          0);
 	wifi_brown_outs = _prefs.getUInt("wifi_brown_outs", 0);
 	wifi_retries    = _prefs.getUInt("wifi_retries",    0);
@@ -52,33 +52,25 @@ void Events::increment(const char * key) {
 
 void Events::increment_ram(const char * key) {
 
-	// RAM-only bump for events that can fire every few seconds (wifi retries
-	// while offline, drops on a flapping AP).  A device stuck offline
-	// overnight would otherwise putUInt the same NVS key thousands of times —
-	// wear leveling or not, that's needless flash wear.  the pending value is
-	// written by flush() on the next clean reconnect (or before a restart).
-	// trade-off: if the device reboots before ever reconnecting, the pending
-	// counts are lost.  acceptable — these are diagnostics, not billing.
+	// high-frequency events stay in ram to avoid nvs wear while offline  flush writes them on reconnect  pending counts are lost if we reboot first
 
 	if (strcmp(key, "wifi_retries") == 0) { ++wifi_retries; _wifi_retries_dirty = true; return; }
 	if (strcmp(key, "wifi_drops")   == 0) { ++wifi_drops;   _wifi_drops_dirty   = true; return; }
 
-	// key isn't one of the high-frequency ones — fall back to the
-	// write-through path so callers can't silently lose an event.
+	// unknown keys write through so a caller cannot silently lose an event
 	increment(key);
 }
 
 
 void Events::flush() {
 
-	if (!_wifi_retries_dirty && !_wifi_drops_dirty) return;		// nothing pending — no NVS touch at all
+	if (!_wifi_retries_dirty && !_wifi_drops_dirty) return;
 
 	_prefs.begin("events");
 	if (_wifi_retries_dirty) { _prefs.putUInt("wifi_retries", wifi_retries); _wifi_retries_dirty = false; }
 	if (_wifi_drops_dirty)   { _prefs.putUInt("wifi_drops",   wifi_drops);   _wifi_drops_dirty   = false; }
 	_prefs.end();
 }
-
 
 
 void Events::reset_all() {
@@ -93,11 +85,10 @@ void Events::reset_all() {
 	mqtt_drops      = 0;
 
 	_prefs.begin("events");
-	_prefs.clear();          // wipes namespace; next increment recreates keys
+	_prefs.clear();
 	_prefs.end();
 
-	// drop any pending RAM-only increments too — otherwise a later flush()
-	// would write stale pre-reset counts right back into NVS.
+	// drop pending ram increments so flush cannot write stale pre-reset counts
 	_wifi_retries_dirty = false;
 	_wifi_drops_dirty   = false;
 }

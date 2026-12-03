@@ -7,8 +7,7 @@
 
 static Preferences _prefs;
 
-// Print a setting value.  threshold / mode / sleep_secs stay readable.
-// A value whose name is a password, token, or key is masked.
+// mask values whose names are a password token or key
 static void _println_setting_value(const char * key, const char * value) {
 	if (name_is_secret(key)) {
 		char masked[16];
@@ -29,11 +28,6 @@ Settings::Settings() {}
 Settings settings;
 
 
-
-// ============================================================
-//  BEGIN — load stored values, run the conversion function once
-// ============================================================
-
 void Settings::begin(SettingRow * table, SettingsChangedHandler on_change) {
 
 	Serial.println("\n-- settings.begin()");
@@ -47,8 +41,6 @@ void Settings::begin(SettingRow * table, SettingsChangedHandler on_change) {
 		return;
 	}
 
-	// Walk the table.  A null key ends it; SETTINGS_MAX_ROWS is the
-	// runaway guard for a forgotten { nullptr, nullptr } row.
 	_prefs.begin(SETTINGS_NAMESPACE, false);
 
 	int i = 0;
@@ -60,16 +52,15 @@ void Settings::begin(SettingRow * table, SettingsChangedHandler on_change) {
 			Serial.print("\txx settings: '");
 			Serial.print(_table[i].key);
 			Serial.println("' has no buffer — row skipped");
-			_table[i].key = nullptr;	// disable the row so iteration / find / publish never see it
-			continue;
-		}
-
-		if (!_key_is_valid(_table[i].key)) {	// _key_is_valid prints its own complaint
 			_table[i].key = nullptr;
 			continue;
 		}
 
-		// duplicate key?  first one wins, later ones are skipped.
+		if (!_key_is_valid(_table[i].key)) {
+			_table[i].key = nullptr;
+			continue;
+		}
+
 		bool duplicate = false;
 		for (int j = 0; j < i; j++) {
 			if (_table[j].key != nullptr && strcmp(_table[j].key, _table[i].key) == 0) {
@@ -85,8 +76,6 @@ void Settings::begin(SettingRow * table, SettingsChangedHandler on_change) {
 			continue;
 		}
 
-		// load stored value, or persist the compiled default (whatever
-		// the user put in the buffer's initializer) on first boot.
 		if (_prefs.isKey(_table[i].key)) {
 
 			_prefs.getString(_table[i].key, _table[i].buffer, SETTINGS_BUF_SIZE);
@@ -115,19 +104,11 @@ void Settings::begin(SettingRow * table, SettingsChangedHandler on_change) {
 
 	_count = i;
 
-	// Run the user's conversion function once, so their typed variables
-	// are populated from the (possibly flash-loaded) buffers before
-	// loop() ever runs.
 	if (_on_change) _on_change();
 
 	Serial.println("-- settings.begin() complete\n");
 }
 
-
-
-// ============================================================
-//  SET — apply a remote update (called by the controller)
-// ============================================================
 
 bool Settings::set(const char * key, const char * value) {
 
@@ -171,21 +152,7 @@ bool Settings::set(const char * key, const char * value) {
 }
 
 
-
-// ============================================================
-//  CONVERSIONS — for use inside the user's conversion function
-// ============================================================
-
-/*
-	The plain flavors mirror atof/atoi: garbage in, zero out, but with a
-	failure report so the person at the dashboard can see what happened.
-
-	The fallback flavors return your fallback instead of zero — the
-	friendlier choice for values where zero is dangerous.
-
-	A parse "fails" when the buffer doesn't begin with a number.  Trailing
-	junk ("2.5abc") parses as 2.5 — same as atof.
-*/
+// trailing junk parses like atof  a non-numeric buffer fails
 
 float Settings::convert_to_float(const char * buffer) {
 	return convert_to_float(buffer, 0.0f);
@@ -194,7 +161,7 @@ float Settings::convert_to_float(const char * buffer) {
 float Settings::convert_to_float(const char * buffer, float fallback) {
 	char * end;
 	float value = strtof(buffer, &end);
-	if (end == buffer) {						// nothing numeric at all
+	if (end == buffer) {
 		_report_failure(buffer, "not a number");
 		return fallback;
 	}
@@ -224,33 +191,37 @@ bool Settings::convert_to_bool(const char * buffer) {
 }
 
 
-
-// ============================================================
-//  FAILURE REPORTING
-// ============================================================
-
 void Settings::set_failure_handler(SettingsFailureHandler h) {
 	_on_failure = h;
 }
 
 
-// Build a human-readable line and hand it to whatever the controller
-// injected.  Settings never touches MQTT itself.
 void Settings::_report_failure(const char * buffer, const char * detail) {
 
-	const char * key = _key_for_buffer(buffer);		// "?" if the buffer isn't in the table
+	const char * key = _key_for_buffer(buffer);
 
 	char text[96];
-	snprintf(text, sizeof(text), "setting '%s': %s ('%s')", key, detail, buffer);
+	strlcpy(text, "setting '", sizeof(text));
+	strlcat(text, key, sizeof(text));
+	strlcat(text, "': ", sizeof(text));
+	strlcat(text, detail, sizeof(text));
+	strlcat(text, " ('", sizeof(text));
+	strlcat(text, buffer, sizeof(text));
+	strlcat(text, "')", sizeof(text));
 
-	// The cloud inbox still gets the original text (the app already has
-	// this value).  The serial line hides it when the setting is a secret.
+	// the cloud inbox gets the original text  serial hides it when the setting is a secret
 	Serial.print("\txx ");
 	if (name_is_secret(key)) {
 		char masked[16];
 		mask_secret(buffer, masked, sizeof(masked));
 		char hidden[96];
-		snprintf(hidden, sizeof(hidden), "setting '%s': %s ('%s')", key, detail, masked);
+		strlcpy(hidden, "setting '", sizeof(hidden));
+		strlcat(hidden, key, sizeof(hidden));
+		strlcat(hidden, "': ", sizeof(hidden));
+		strlcat(hidden, detail, sizeof(hidden));
+		strlcat(hidden, " ('", sizeof(hidden));
+		strlcat(hidden, masked, sizeof(hidden));
+		strlcat(hidden, "')", sizeof(hidden));
 		Serial.println(hidden);
 	} else {
 		char scrubbed[128];
@@ -262,9 +233,6 @@ void Settings::_report_failure(const char * buffer, const char * detail) {
 }
 
 
-// Reverse lookup: which row owns this buffer?  Lets the conversion
-// helpers name the setting in failure messages without the user ever
-// passing a key.
 const char * Settings::_key_for_buffer(const char * buffer) {
 	for (int i = 0; i < _count; i++) {
 		if (_table[i].key != nullptr && _table[i].buffer == buffer) return _table[i].key;
@@ -273,14 +241,6 @@ const char * Settings::_key_for_buffer(const char * buffer) {
 }
 
 
-
-// ============================================================
-//  UTILITY
-// ============================================================
-
-// Number of table rows walked at begin().  Disabled rows (bad key,
-// duplicate, missing buffer) are still counted but report an empty key —
-// iterate with key_at() and skip empty keys.
 int Settings::count() {
 	return _count;
 }
@@ -319,11 +279,6 @@ void Settings::print() {
 }
 
 
-
-// ============================================================
-//  PRIVATE
-// ============================================================
-
 int Settings::_find(const char * key) {
 	for (int i = 0; i < _count; i++) {
 		if (_table[i].key != nullptr && strcmp(_table[i].key, key) == 0) return i;
@@ -332,10 +287,7 @@ int Settings::_find(const char * key) {
 }
 
 
-// Keys ride in MQTT topics and land in NVS, so both impose rules:
-//   - 15 chars max (NVS)
-//   - no '/', '+', '#' (MQTT topic structure), no spaces
-// Complaints are loud and happen at boot, while the user is watching serial.
+// keys ride in mqtt topics and nvs  15 chars max  no / + # or spaces
 bool Settings::_key_is_valid(const char * key) {
 
 	if (strlen(key) > SETTINGS_MAX_KEY_LEN - 1) {

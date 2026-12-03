@@ -35,5 +35,3 @@ bool Flags::clear(const char* key) {
 }
 
 
-
-

@@ -6,7 +6,6 @@
 
 void Provisioner::_set_portal_routes() {
 
-    // Android routes
 
     _web_server.on("/generate_204", [this]() {
         Serial.println("\t.. got an Android request");
@@ -18,7 +17,6 @@ void Provisioner::_set_portal_routes() {
         _web_server.send(200, "text/html", CONFIG_PAGE);
     });
 
-    // iOS routes
 
     _web_server.on("/hotspot-detect.html", [this]() {
         Serial.println("\t.. got an iOS request");

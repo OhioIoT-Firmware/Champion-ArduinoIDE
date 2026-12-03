@@ -12,21 +12,13 @@ static Preferences _prefs;
 
 void OTA::set_ota_pending() {
 
-    /*
-        An OTA just landed, OR a rollback was just commanded. Either way the
-        next boot owes the outside world a report. Partition state can't carry
-        this: after a rollback we boot the old image, which is already VALID
-        and looks like a normal boot.
-
-        Cleared by mark_firmware_as_valid() once the report is made.
-    */
+    // after a rollback the old image is already valid so partition state looks like a normal boot  ota_pending survives in nvs
 
     _prefs.begin("ota", false);
     _prefs.putBool("ota_pending", true);
     _prefs.end();
 
 }
-
 
 
 void OTA::mark_firmware_as_valid() {
@@ -49,9 +41,7 @@ void OTA::mark_firmware_as_valid() {
 }
 
 
-// Auto-accept vs. manual-accept (REQUIRE_MANUAL_FIRMWARE_ACCEPT) is decided
-// in the controller's _report_boot_ota_outcome(), on first MQTT connect.
-// That's where mark_firmware_as_valid() is called in the default build.
+// accept on mqtt connect or a command if require_manual_firmware_accept is set
 
 
 void OTA::rollback_and_reboot() {
@@ -61,14 +51,10 @@ void OTA::rollback_and_reboot() {
 
     esp_err_t err = esp_ota_mark_app_invalid_rollback_and_reboot();
 
-    // Still here? Then it didn't reboot. Don't leave a healthy device armed
-    // to roll itself back on the next power cycle.
+    // if rollback did not reboot do not leave the device armed
     Serial.print("\txx failed to mark app as invalid and reboot: ");
     Serial.println(esp_err_to_name(err));
-    // clear_ota_pending();
 }
-
-
 
 
 void OTA::rollback_if_not_verified_within_time() {
@@ -95,9 +81,6 @@ void OTA::rollback_if_not_verified_within_time() {
 }
 
 
-
-
-
 bool OTA::_update_is_pending_validation() {
     bool status = false;
     if (!_prefs.begin("ota", true)) {
@@ -110,15 +93,6 @@ bool OTA::_update_is_pending_validation() {
     return status;
 }
 
-
-
-
-// ── Group persistence + boot-time outcome reporting ──────────────────────
-//
-// The group name is stored alongside the ota_pending flag in the same NVS
-// namespace, captured when an update starts.  After the reboot we use it to
-// tag the accepted/rolled_back report so the cloud knows which group's
-// device state to update — without any server-side lookup.
 
 void OTA::save_ota_group(const char * group_name) {
     if (!group_name) return;
@@ -139,21 +113,12 @@ const char * OTA::get_ota_group() {
 }
 
 
-// True when we booted into a firmware that still has the pending flag set —
-// i.e. an OTA happened and this boot is the validation boot.  This is the
-// signal the controller uses on startup to decide whether to report
-// 'accepted' (we're the new image, about to be marked valid) vs leave the
-// rollback path to fire.  Distinct from _update_is_pending_validation() only
-// in being public for the controller to read at boot.
 bool OTA::ota_was_pending_on_boot() {
     return _update_is_pending_validation();
 }
 
 
-// Rollback detection by partition state. After a rollback the bootloader
-// marks the bad image ABORTED (or INVALID) and boots the previous one, so an
-// ABORTED/INVALID "next update" partition is the rollback fingerprint. No
-// transport here — the controller decides what to publish based on this.
+// after a rollback the bootloader marks the bad image aborted or invalid
 bool OTA::was_rolled_back() {
 
     const esp_partition_t * next = esp_ota_get_next_update_partition(NULL);
@@ -161,18 +126,21 @@ bool OTA::was_rolled_back() {
         Serial.println("\t[was_rolled_back] no next-update partition found -> false");
         return false;
     }
-    Serial.printf("\t[was_rolled_back] next-update partition: %s (offset 0x%x)\n",
-                  next->label, next->address);
+    Serial.print("\t[was_rolled_back] next-update partition: ");
+    Serial.print(next->label);
+    Serial.print(" (offset 0x");
+    Serial.print(next->address, HEX);
+    Serial.println(")");
 
     esp_ota_img_states_t next_state;
     esp_err_t err = esp_ota_get_state_partition(next, &next_state);
     if (err != ESP_OK) {
-        Serial.printf("\t[was_rolled_back] could not read partition state: %s -> false\n",
-                      esp_err_to_name(err));
+        Serial.print("\t[was_rolled_back] could not read partition state: ");
+        Serial.print(esp_err_to_name(err));
+        Serial.println(" -> false");
         return false;
     }
 
-    // translate the enum to something readable in the log
     const char * state_name = "UNKNOWN";
     switch (next_state) {
         case ESP_OTA_IMG_NEW:            state_name = "NEW";            break;
@@ -183,13 +151,14 @@ bool OTA::was_rolled_back() {
         case ESP_OTA_IMG_UNDEFINED:      state_name = "UNDEFINED";      break;
         default: break;
     }
-    Serial.printf("\t[was_rolled_back] next-update partition state: %s\n", state_name);
+    Serial.print("\t[was_rolled_back] next-update partition state: ");
+    Serial.println(state_name);
 
     bool rolled_back = (next_state == ESP_OTA_IMG_ABORTED ||
                         next_state == ESP_OTA_IMG_INVALID);
 
-    Serial.printf("\t[was_rolled_back] verdict: %s\n",
-                  rolled_back ? "ROLLED BACK" : "accepted (not rolled back)");
+    Serial.print("\t[was_rolled_back] verdict: ");
+    Serial.println(rolled_back ? "ROLLED BACK" : "accepted (not rolled back)");
 
     return rolled_back;
 }

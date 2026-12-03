@@ -6,9 +6,8 @@
 #include <WiFi.h>
 
 
-
 void ipToString(IPAddress ip, char* buffer, size_t bufferSize) {
-    snprintf(buffer, bufferSize, "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+    strlcpy(buffer, ip.toString().c_str(), bufferSize);
 }
 
 

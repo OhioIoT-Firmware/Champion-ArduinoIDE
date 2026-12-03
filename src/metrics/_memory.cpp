@@ -5,7 +5,6 @@
 #include "Arduino.h"
 
 
-
 void Metrics::_check_memory(void) {
 
 	uint32_t freeHeapBytes = ESP.getFreeHeap();
@@ -14,7 +13,7 @@ void Metrics::_check_memory(void) {
 	float freeHeapKB = freeHeapBytes / 1024.0;
 	float minFreeHeapKB = minFreeHeapBytes / 1024.0;
 
-	// width=0 → no minimum field width, no padding.
+	// width 0 means no padding
 	dtostrf(freeHeapKB,    0, 1, free_heap_kb);
 	dtostrf(minFreeHeapKB, 0, 1, min_free_heap_kb);
 

@@ -6,8 +6,6 @@
 static Preferences _prefs;
 
 
-
-
 bool Provisioner::creds_already_exist(char * ssid, char * pass) {
     bool creds_exist = false;
     _prefs.begin("creds");
@@ -38,7 +36,7 @@ void Provisioner::store_creds(char * ssid, char * pass) {
 }
 
 
-// needs to be called manually
+// must be called manually
 void Provisioner::clear_creds() {
     _prefs.begin("creds");
     _prefs.clear();

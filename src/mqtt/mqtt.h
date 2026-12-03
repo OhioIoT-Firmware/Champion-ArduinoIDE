@@ -2,10 +2,11 @@
 
 #pragma once
 
+// skip tls and broker login
 #ifdef ALLOW_INSECURE_MQTT
     #include <WiFiClient.h>
 #else
-    #include <WiFiClientSecure.h>       // TLS
+    #include <WiFiClientSecure.h>
 #endif
 
 #include <PubSubClient.h>
@@ -14,28 +15,15 @@
 #define MQTT_RETRY_INTERVAL 5000    // ms between mqtt connect tries
 #define MQTT_CLIENT_ID_LEN 24
 
-// Expanded topics (username + device id + the rest) are built into this.
-// Anything longer is dropped instead of overflowing the buffer.
+// expanded topic buffer  longer topics are dropped
 #define MQTT_TOPIC_BUF 180
-// PubSubClient's own packet buffer is 256 bytes. Anything larger — the topic,
-// the message, and about 7 bytes of MQTT header — is dropped, and the library
-// does not say so. 1024 leaves roughly 1000 bytes for the topic plus the body,
-// which covers a normal JSON payload (a few dozen short fields) after a
-// realistic topic. The extra RAM is under a kilobyte; an ESP32 has a few
-// hundred kilobytes of heap, and WiFi plus TLS already use much more than this.
-//
-// One knob. A build flag wins over the number below:
-//   PlatformIO:  -D MQTT_BUFFER_SIZE=2048
-//   Arduino IDE: the same -D line in build_opt.h next to the sketch,
-//                or change the number here.
-// It has to be set while this module is compiled. A #define in the sketch
-// alone does not reach mqtt.cpp.
+// pubsubclient packet size  a define in the sketch alone does not reach this module
 #ifndef MQTT_BUFFER_SIZE
 #define MQTT_BUFFER_SIZE 1024
 #endif
 
-using MessageHandler    = void (*)(char *, char *);   // user's raw handler (terminal)
-using StdMessageHandler = bool (*)(char *, char *);   // framework handler; returns true if it claimed the message
+using MessageHandler    = void (*)(char *, char *);
+using StdMessageHandler = bool (*)(char *, char *);
 
 class Mqtt {
 
@@ -43,7 +31,6 @@ class Mqtt {
 
         Mqtt();
 
-        // connect
         void setup(const char *, int, const char *, const char *, const char *, const char *);
 
         void maintain();
@@ -52,10 +39,8 @@ class Mqtt {
 
         bool is_connected = false;
 
-        // false when the mqtt username is blank
         bool has_username() const { return _username[0] != '\0'; }
 
-        // publish
         void publish(const char *, const char *);
         void publish(const char *, float);
         void publish(const char *, int);
@@ -64,25 +49,11 @@ class Mqtt {
 
         void publish_namespaces();
 
-        // subscribe — four sources, all nullptr-terminated arrays of string
-        // literals.  nothing is copied; topics are (re)built and subscribed
-        // at every connect inside _subscribe_to_all().
-        //
-        //   set_subscriptions         — user's app-specific topics (main.cpp)
-        //   set_std_subscriptions     — framework's standard topics (controller)
-        //   set_command_namespaces    — group names; each expands to
-        //                               ~/{group}/command/+  and  ~/{group}/command/+/+
-        //   set_settings_namespaces   — group names; each expands to
-        //                               ~/{group}/settings/+
         void set_subscriptions(const char **);
         void set_std_subscriptions(const char **);
         void set_command_namespaces(const char **);
         void set_settings_namespaces(const char **);
 
-        // handle
-        //   set_callback     — user's raw handler (main.cpp). void; terminal.
-        //   set_std_callback — framework's router (controller). returns bool;
-        //                      if it returns false, the raw user handler runs next.
         void set_callback(MessageHandler);
         void set_std_callback(StdMessageHandler);
 
@@ -97,11 +68,8 @@ class Mqtt {
         
         PubSubClient _mqtt_client;
 
-        // Writes the expanded topic into output. Returns false (and leaves
-        // output empty) when the topic does not fit.
         bool _build_topic(const char * topic, char * output, size_t output_len);
         
-        // connect  time of the last failed try counted with millis() so loop() keeps running
         unsigned long _retry_timer = 0;
         bool _is_first_connect = true;
 
@@ -109,21 +77,18 @@ class Mqtt {
         char _username[33] = {};
         char _password[33] = {};
 
-        // publish
         void _publish(const char *, const char *);
 
-        // subscribe — pointer arrays only; the strings live in flash.
-        const char ** _subscription_list     = nullptr;   // user's list
-        const char ** _std_subscription_list = nullptr;   // framework's list
-        const char ** _command_namespaces    = nullptr;   // group names
-        const char ** _settings_namespaces   = nullptr;   // group names
+        const char ** _subscription_list     = nullptr;
+        const char ** _std_subscription_list = nullptr;
+        const char ** _command_namespaces    = nullptr;
+        const char ** _settings_namespaces   = nullptr;
 
         void _subscribe_to_all();
         void _subscribe_one(const char * topic);
 
-        // handle
-        MessageHandler    _stored_handler = nullptr;   // user's raw handler
-        StdMessageHandler _std_handler    = nullptr;   // framework router
+        MessageHandler    _stored_handler = nullptr;
+        StdMessageHandler _std_handler    = nullptr;
         static void _callback_wrapper(char *, byte *, unsigned int);
 
 };

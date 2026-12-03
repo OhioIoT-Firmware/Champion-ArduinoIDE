@@ -6,13 +6,12 @@
 static Preferences _prefs;
 
 #include "Arduino.h"
-#include "esp_random.h"		// hardware RNG — see _create_code()
+#include "esp_random.h"		// hardware rng
 
 
 Device_ID::Device_ID() {}
 
 Device_ID device_id;
-
 
 
 void Device_ID::get_or_set(char * buffer) {
@@ -51,9 +50,6 @@ void Device_ID::get_or_set(char * buffer) {
 	}
 
 }
-
-
-
 
 
 void Device_ID::_create_code(char * buffer) {

@@ -20,13 +20,11 @@ class Monitor {
 		void send_heartbeat();
 		void refresh_counters();
 
-		// boot packet — static device facts
 		void send_identity();
 		void send_firmware();
 		void send_session();
 		void send_network();
 
-		// heartbeat payloads — only what actually changes
 		void send_counters();
 		void send_runtime();
 

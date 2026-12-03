@@ -12,11 +12,8 @@ void Router::_print_message(char * topic, char * payload) {
 	Serial.print(topic);
 	Serial.print("\t\tpayload: ");
 
-	// The OTA route's payload IS the auth key.
-	// A settings or command route carries a secret only when its name
-	// says so (password, token, api_key, ...).  Everything else — start,
-	// threshold, inbox text — is still printed in full.
-    // same position as the router uses
+	// the ota route payload is the auth key
+	// a settings or command route is masked only when the name looks like a secret
     int first = mqtt.has_username() ? 2 : 1;
 
 	char route[40];
@@ -45,8 +42,6 @@ void Router::_print_message(char * topic, char * payload) {
 		}
 	}
 }
-
-
 
 
 void Router::_get_segment(char * topic, int index, char * result, size_t result_len) {

@@ -6,9 +6,6 @@
 #include <esp_system.h>
 
 
-// check once when Metrics fires up, and then not again
-
-
 static void _copy_text(char * dest, size_t dest_len, const char * src, const char * label) {
 	if (dest == nullptr || dest_len == 0) return;
 	if (src == nullptr) src = "";
@@ -32,8 +29,8 @@ void Metrics::_check_device(void) {
 	itoa(ESP.getCpuFreqMHz(), cpu_freq, 10);
 	itoa(ESP.getFlashChipSize() / (1024 * 1024), flash_chip_size, 10);
 
-	// why did the chip last reboot — only valid for THIS boot session.
-	// strip the ESP_RST_ prefix so the cloud sees just "PANIC", "BROWNOUT", etc.
+	// reset reason is only valid for this boot
+	// strip the esp_rst_ prefix for the cloud
 	const char * reason = "UNKNOWN";
 	switch (esp_reset_reason()) {
 		case ESP_RST_POWERON:   reason = "POWERON";   break;

@@ -2,13 +2,11 @@
 #pragma once
 
 
-
-
 class Flags {
     public:
         Flags();
 
-			// uses 'flags' namespace
+			// nvs namespace is flags
 			bool get(const char* key);
 			bool set(const char* key);
 			bool clear(const char* key);

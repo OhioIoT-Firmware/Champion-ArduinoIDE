@@ -3,31 +3,30 @@
 #include "metrics/metrics.h"
 
 #include "Arduino.h"
+#include <esp_arduino_version.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+#include <esp_app_desc.h>
+#endif
 
 
-// check once when Metrics fires up, and then not again.
-//
-// This is the sha256 the bootloader appends to the app image — a hash of the
-// running bytes, not of the .bin file (the file has extra padding + the digest
-// itself, so `sha256sum firmware.bin` will NOT match this; reconcile on the
-// server by chopping the last 32 bytes off the .bin, or via `esptool image_info`).
-//
-// It's read straight from the running partition, so it works the same in both
-// Arduino IDE and PlatformIO with zero build flags, and it changes on every
-// recompile because the compile timestamp is baked into the image.
+// this is the hash of the running bytes not the bin file so sha256sum of the bin will not match
 
 
 void Metrics::_check_firmware(void) {
 
-	// human-readable build timestamp — compile date + time baked into the
-	// image by the compiler, so it's present regardless of IDE.  Gathered
-	// first so it's always set, even if the hash read below fails.
-	// core 2.0.17 names this esp_ota_get_app_description
+	// gather the timestamp first so it is set even if the hash read fails
+	// core 3 renamed this so drop the else once core 2 support ends
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+	const esp_app_desc_t * desc = esp_app_get_description();
+#else
 	const esp_app_desc_t * desc = esp_ota_get_app_description();
-	int built_len = snprintf(fw_built, sizeof(fw_built), "%s %s", desc->date, desc->time);
-	if (built_len < 0 || (size_t)built_len >= sizeof(fw_built)) {
+#endif
+	size_t built_len = strlcpy(fw_built, desc->date, sizeof(fw_built));
+	built_len = strlcat(fw_built, " ", sizeof(fw_built));
+	built_len = strlcat(fw_built, desc->time, sizeof(fw_built));
+	if (built_len >= sizeof(fw_built)) {
 		Serial.println("\txx fw_built timestamp truncated");
 	}
 
@@ -37,19 +36,21 @@ void Metrics::_check_firmware(void) {
 
 	if (err != ESP_OK) {
 		strlcpy(fw_hash, "unknown", sizeof(fw_hash));
-		Serial.printf("\t   - fw_hash: unavailable (%s)\n", esp_err_to_name(err));
+		Serial.print("\t   - fw_hash: unavailable (");
+		Serial.print(esp_err_to_name(err));
+		Serial.println(")");
 		return;
 	}
 
-	// format the 32 raw bytes as 64 lowercase hex chars
-	fw_hash[0] = '\0';
+	const char * hex = "0123456789abcdef";
 	for (int i = 0; i < 32; i++) {
 		size_t offset = (size_t)i * 2;
-		int wrote = snprintf(&fw_hash[offset], sizeof(fw_hash) - offset, "%02x", raw[i]);
-		if (wrote != 2) {
+		if (offset + 2 >= sizeof(fw_hash)) {
 			Serial.println("\txx fw_hash truncated");
 			break;
 		}
+		fw_hash[offset]     = hex[(raw[i] >> 4) & 0x0F];
+		fw_hash[offset + 1] = hex[raw[i] & 0x0F];
 	}
 	fw_hash[64] = '\0';
 
