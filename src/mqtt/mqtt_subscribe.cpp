@@ -4,7 +4,6 @@
 #include "Arduino.h"
 
 
-// never subscribe to a chopped topic
 static bool _topic_fits(char * topic, size_t topic_len, const char * name, const char * suffix) {
     const char * n = name ? name : "";
     size_t wrote = strlcpy(topic, "~/", topic_len);
@@ -49,7 +48,6 @@ void Mqtt::_subscribe_one(const char * topic) {
 
 void Mqtt::_subscribe_to_all() {
 
-    // subscribe standard topics first so they still go in if the user list is not installed yet
     if (_std_subscription_list != nullptr) {
         for (int i=0; _std_subscription_list[i] != nullptr; i++) {
             _subscribe_one(_std_subscription_list[i]);

@@ -3,7 +3,6 @@
 #include "ota/ota.h"
 
 #include "Arduino.h"
-#include "wifi_tools/serial_mask.h"
 #include "esp_http_client.h"
 
 
@@ -30,28 +29,15 @@ esp_err_t OTA::_http_event_handler(esp_http_client_event_t * evt) {
             break;
 
         case HTTP_EVENT_ON_HEADER:
-            // mask authorization cookie and anything named like a token
-            if (name_is_secret(evt->header_key)) {
-                char masked[16];
-                mask_secret(evt->header_value, masked, sizeof(masked));
+            // auth cookie and location headers can carry the key so they are not logged
+            if (strcasecmp(evt->header_key, "Authorization") != 0
+                && strcasecmp(evt->header_key, "Cookie") != 0
+                && strcasecmp(evt->header_key, "Set-Cookie") != 0
+                && strcasecmp(evt->header_key, "Location") != 0) {
                 Serial.print(">> header: ");
                 Serial.print(evt->header_key);
                 Serial.print(": ");
-                Serial.println(masked);
-            } else {
-                // a redirect location can echo the download url including auth_key
-                char scrubbed[256];
-                if (evt->header_value && mask_text_secrets(evt->header_value, scrubbed, sizeof(scrubbed))) {
-                    Serial.print(">> header: ");
-                    Serial.print(evt->header_key);
-                    Serial.print(": ");
-                    Serial.println(scrubbed);
-                } else {
-                    Serial.print(">> header: ");
-                    Serial.print(evt->header_key);
-                    Serial.print(": ");
-                    Serial.println(evt->header_value);
-                }
+                Serial.println(evt->header_value);
             }
             if (strcasecmp(evt->header_key, "Content-Length") == 0) {
                 total_bytes = atoi(evt->header_value);

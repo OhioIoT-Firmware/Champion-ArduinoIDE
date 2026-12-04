@@ -16,7 +16,6 @@ void Mqtt::set_std_callback(StdMessageHandler handler) {
 
 void Mqtt::_callback_wrapper(char * topic, byte * payload, unsigned int length) {
     if (payload == nullptr) length = 0;
-    // static not a stack array so a large mqtt_buffer_size cannot blow the loop task stack
     static char message[MQTT_BUFFER_SIZE];
     if (length >= sizeof(message)) {
         Serial.print("\txx incoming mqtt message truncated from ");

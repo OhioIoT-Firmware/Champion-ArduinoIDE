@@ -2,7 +2,6 @@
 
 #include "provisioner/provisioner.h"
 #include "Arduino.h"
-#include "wifi_tools/serial_mask.h"
 #include "provisioner/html.h"
 
 void Provisioner::_set_base_routes() {
@@ -28,11 +27,9 @@ void Provisioner::_set_base_routes() {
             return;
         }
 
-        // ssid stays visible  the password is masked because serial logs get copied
-        char masked_pass[16];
-        mask_secret(_pass, masked_pass, sizeof(masked_pass));
+        // ssid stays visible  the password is never printed
         Serial.print("\n\tnew SSID: "); Serial.println(_ssid);
-        Serial.print("\tnew PASS: ");   Serial.println(masked_pass);
+        Serial.println("\tnew PASS: (set)");
 
         if (strlen(_ssid) < 4 || strlen(_pass) < 4) {
             Serial.println("\t.. error - SSID or password failed validation");

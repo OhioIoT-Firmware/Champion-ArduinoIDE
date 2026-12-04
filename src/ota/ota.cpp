@@ -3,7 +3,6 @@
 #include "ota/ota.h"
 
 #include "Arduino.h"
-#include "wifi_tools/serial_mask.h"
 
 #include "esp_https_ota.h"
 
@@ -81,15 +80,12 @@ bool OTA::update_firmware(const char * group_name, const char * auth_key) {
     // save the group only after the url fits so a rejected update does not overwrite the previous group
     save_ota_group(group_name);
 
-    // the http client needs the real key  serial gets a masked copy
-    char masked_key[16];
-    mask_secret(key_to_use, masked_key, sizeof(masked_key));
+    // the http client needs the real key  serial never shows it
     Serial.print("\ttotal url: ");
     Serial.print(OTA_HOST);
     Serial.print("/download/");
     Serial.print(group_name);
-    Serial.print("?auth_key=");
-    Serial.println(masked_key);
+    Serial.println("?auth_key=(set)");
     Serial.println("\n\t.. starting OTA");
 
     _http_config = {};

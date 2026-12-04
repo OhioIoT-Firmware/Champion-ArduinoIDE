@@ -6,7 +6,7 @@
 static Preferences _prefs;
 
 #include "Arduino.h"
-#include "esp_random.h"		// hardware rng
+#include "esp_random.h"
 
 
 Device_ID::Device_ID() {}

@@ -34,7 +34,7 @@
 #endif
 
 
-char wifi_ssid[WIFI_SSID_LEN];	// defined in wifi_tools.h
+char wifi_ssid[WIFI_SSID_LEN];
 char wifi_pass[WIFI_PASS_LEN];
 
 
@@ -82,8 +82,8 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 
 	mqtt.setup(MQTT_HOST, MQTT_PORT, mqtt_user, mqtt_pass, deviceID, CA_CERT); 
 
-	ota.set_ca_cert(CA_CERT);   // controller owns the cert; inject same root CA into OTA
-	ota.initialize();           // start the post-boot rollback clock (see ota.cpp)
+	ota.set_ca_cert(CA_CERT);
+	ota.initialize();
 
 	monitor.setup(8000);
 
@@ -94,7 +94,7 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 	mqtt.set_std_subscriptions(std_subscription_list);
 
 	router.set_clear_counter_handler([](const char* code) {
-		events.reset_all();   // wipes everything including starts and brown_outs
+		events.reset_all();
 		monitor.refresh_counters();
 	});
 
@@ -137,13 +137,6 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 
 		return true;
 	});
-	// 
-	// settings.set_failure_handler([](const char* text) {
-	// 	static unsigned long last_report = 0;
-	// 	if (millis() - last_report < 3000) return;
-	// 	last_report = millis();
-	// 	mqtt.publish("~/~/messages/post", text);
-	// });
 
 	mqtt.set_std_callback(router.main_handler);
 
@@ -227,7 +220,6 @@ void Controller::_publish_settings_snapshot() {
 	if (_settings_snapshot_sent) return;
 
 	if (settings.count() == 0) {
-		// Serial.println("\t.. no settings table registered — settings features idle\n");
 		_settings_snapshot_sent = true;
 		return;
 	}
@@ -235,7 +227,7 @@ void Controller::_publish_settings_snapshot() {
 	Serial.println("\t.. publishing settings snapshot");
 
 	for (int i = 0; i < settings.count(); i++) {
-		if (settings.key_at(i)[0] == '\0') continue;	// disabled row (bad key / duplicate)
+		if (settings.key_at(i)[0] == '\0') continue;
 		_publish_one_setting(settings.key_at(i), settings.value_at(i));
 	}
 

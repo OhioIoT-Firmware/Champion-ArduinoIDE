@@ -3,25 +3,8 @@
 #include "settings/settings.h"
 #include "Arduino.h"
 #include "Preferences.h"
-#include "wifi_tools/serial_mask.h"
 
 static Preferences _prefs;
-
-// mask values whose names are a password token or key
-static void _println_setting_value(const char * key, const char * value) {
-	if (name_is_secret(key)) {
-		char masked[16];
-		mask_secret(value, masked, sizeof(masked));
-		Serial.println(masked);
-		return;
-	}
-	char scrubbed[96];
-	if (value && mask_text_secrets(value, scrubbed, sizeof(scrubbed))) {
-		Serial.println(scrubbed);
-	} else {
-		Serial.println(value);
-	}
-}
 
 Settings::Settings() {}
 
@@ -83,7 +66,7 @@ void Settings::begin(SettingRow * table, SettingsChangedHandler on_change) {
 			Serial.print("\t.. '");
 			Serial.print(_table[i].key);
 			Serial.print("' loaded from flash: ");
-			_println_setting_value(_table[i].key, _table[i].buffer);
+			Serial.println(_table[i].buffer);
 
 		} else {
 
@@ -92,7 +75,7 @@ void Settings::begin(SettingRow * table, SettingsChangedHandler on_change) {
 			Serial.print("\t.. '");
 			Serial.print(_table[i].key);
 			Serial.print("' using default: ");
-			_println_setting_value(_table[i].key, _table[i].buffer);
+			Serial.println(_table[i].buffer);
 		}
 	}
 
@@ -144,7 +127,7 @@ bool Settings::set(const char * key, const char * value) {
 	Serial.print("\t.. setting updated '");
 	Serial.print(key);
 	Serial.print("' = ");
-	_println_setting_value(key, value);
+	Serial.println(value);
 
 	if (_on_change) _on_change();
 
@@ -209,27 +192,8 @@ void Settings::_report_failure(const char * buffer, const char * detail) {
 	strlcat(text, buffer, sizeof(text));
 	strlcat(text, "')", sizeof(text));
 
-	// the cloud inbox gets the original text  serial hides it when the setting is a secret
 	Serial.print("\txx ");
-	if (name_is_secret(key)) {
-		char masked[16];
-		mask_secret(buffer, masked, sizeof(masked));
-		char hidden[96];
-		strlcpy(hidden, "setting '", sizeof(hidden));
-		strlcat(hidden, key, sizeof(hidden));
-		strlcat(hidden, "': ", sizeof(hidden));
-		strlcat(hidden, detail, sizeof(hidden));
-		strlcat(hidden, " ('", sizeof(hidden));
-		strlcat(hidden, masked, sizeof(hidden));
-		strlcat(hidden, "')", sizeof(hidden));
-		Serial.println(hidden);
-	} else {
-		char scrubbed[128];
-		if (mask_text_secrets(text, scrubbed, sizeof(scrubbed))) Serial.println(scrubbed);
-		else Serial.println(text);
-	}
-
-	if (_on_failure) _on_failure(text);
+	Serial.println(text);
 }
 
 
@@ -272,7 +236,7 @@ void Settings::print() {
 		Serial.print("\t   ");
 		Serial.print(_table[i].key);
 		Serial.print(" = ");
-		_println_setting_value(_table[i].key, _table[i].buffer);
+		Serial.println(_table[i].buffer);
 	}
 
 	Serial.println("\t=================\n");

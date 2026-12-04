@@ -1,7 +1,4 @@
 
-/*
-	OTA "reporting" is handled in the controller.  It's not required for general OTA operation
-*/
 
 #include "Arduino.h"
 
@@ -77,7 +74,7 @@ void Controller::_report_boot_ota_outcome() {
 		#ifndef REQUIRE_MANUAL_FIRMWARE_ACCEPT
 			Serial.println("\t.. OTA accepted (auto, on MQTT connect)");
 			mqtt.publish("~/~/response/ota/accepted", group);
-			ota.mark_firmware_as_valid();   // clears ota_pending, cancels rollback
+			ota.mark_firmware_as_valid();
 		#else
 			Serial.println("\t.. OTA booted; awaiting manual accept");
 			mqtt.publish("~/~/response/ota/awaiting_accept", group);

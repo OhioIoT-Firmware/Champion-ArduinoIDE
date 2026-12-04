@@ -2,7 +2,6 @@
 
 #pragma once
 
-// skip tls and broker login
 #ifdef ALLOW_INSECURE_MQTT
     #include <WiFiClient.h>
 #else
@@ -12,14 +11,12 @@
 #include <PubSubClient.h>
 #include <stddef.h>
 
-#define MQTT_RETRY_INTERVAL 5000    // ms between mqtt connect tries
+#define MQTT_RETRY_INTERVAL 5000
 #define MQTT_CLIENT_ID_LEN 24
-
-// expanded topic buffer  longer topics are dropped
 #define MQTT_TOPIC_BUF 180
-// pubsubclient packet size  a define in the sketch alone does not reach this module
+
 #ifndef MQTT_BUFFER_SIZE
-#define MQTT_BUFFER_SIZE 1024
+	#define MQTT_BUFFER_SIZE 1024
 #endif
 
 using MessageHandler    = void (*)(char *, char *);

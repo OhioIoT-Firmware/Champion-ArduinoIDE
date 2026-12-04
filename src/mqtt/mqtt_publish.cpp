@@ -3,7 +3,6 @@
 
 #include "mqtt/mqtt.h"
 #include "Arduino.h"
-#include "wifi_tools/serial_mask.h"
 
 
 void Mqtt::publish_namespaces() {
@@ -81,21 +80,11 @@ void Mqtt::_publish(const char * topic, const char * payload) {
         padEnd(topic_build, 30);
         Serial.print("  ");
         if (payload && payload[0]) {
-            // mask secrets on the serial line only  the broker still gets the real payload
-            char redacted[256];
-            if (mask_json_secret(payload, redacted, sizeof(redacted))) {
-                Serial.println(redacted);
-            } else if (mask_text_secrets(payload, redacted, sizeof(redacted))) {
-                // mask secrets on the serial line only  the broker still gets the real payload
-                Serial.println(redacted);
-            } else {
-                Serial.println(payload);
-            }
+            Serial.println(payload);
         } else {
             Serial.println("[ empty ]");
         }
 
-        // pubsubclient drops oversized packets silently so we check first
         const size_t packet_bytes = (size_t)MQTT_MAX_HEADER_SIZE + 2
             + strlen(topic_build) + strlen(payload);
         const uint16_t buffer_size = _mqtt_client.getBufferSize();

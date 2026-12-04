@@ -3,7 +3,6 @@
 #include "router/router.h"
 
 #include "Arduino.h"
-#include "wifi_tools/serial_mask.h"
 #include "mqtt/mqtt.h"
 
 
@@ -12,35 +11,15 @@ void Router::_print_message(char * topic, char * payload) {
 	Serial.print(topic);
 	Serial.print("\t\tpayload: ");
 
-	// the ota route payload is the auth key
-	// a settings or command route is masked only when the name looks like a secret
-    int first = mqtt.has_username() ? 2 : 1;
-
+	// the ota route payload is the auth key so it is never printed
+	int first = mqtt.has_username() ? 2 : 1;
 	char route[40];
-	char name[40];
-    _get_segment(topic, first, route, sizeof(route));
-
-	bool hide = false;
+	_get_segment(topic, first, route, sizeof(route));
 	if (strcmp(route, "ota") == 0) {
-		hide = true;
+		Serial.println("(set)");
+		return;
 	}
-	if (strcmp(route, "settings") == 0 || strcmp(route, "command") == 0) {
-        _get_segment(topic, first + 1, name, sizeof(name));
-		hide = name_is_secret(name);
-	}
-
-	if (hide) {
-		char masked[16];
-		mask_secret(payload, masked, sizeof(masked));
-		Serial.println(masked);
-	} else {
-		char scrubbed[256];
-		if (payload && mask_text_secrets(payload, scrubbed, sizeof(scrubbed))) {
-			Serial.println(scrubbed);
-		} else {
-			Serial.println(payload);
-		}
-	}
+	Serial.println(payload);
 }
 
 

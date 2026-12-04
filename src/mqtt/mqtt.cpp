@@ -4,7 +4,6 @@
 #include "Arduino.h"
 
 
-// a chopped password or client id would be a different credential so it is not used
 static bool _copy_or_drop(char * dest, size_t dest_len, const char * src, const char * label) {
     if (dest == nullptr || dest_len == 0) return false;
     if (src == nullptr) src = "";
@@ -28,8 +27,6 @@ Mqtt mqtt;
 
 void Mqtt::setup(const char * mqtt_host, int mqtt_port, const char * username, const char * password, const char * device_id, const char * ca_cert) {
 
-	// setcacert stores a pointer not a copy so the cert must have program-long lifetime  never pass a local buffer
-
     #ifndef ALLOW_INSECURE_MQTT
         _wifi_client.setCACert(ca_cert);
     #endif
@@ -37,11 +34,9 @@ void Mqtt::setup(const char * mqtt_host, int mqtt_port, const char * username, c
     _mqtt_client.setClient(_wifi_client);
     _mqtt_client.setServer(mqtt_host, mqtt_port);
     _copy_or_drop(_device_id, sizeof(_device_id), device_id, "device id");
-    // username is kept in insecure mode so topics still match the cloud
     _copy_or_drop(_username, sizeof(_username), username, "mqtt username");
     _copy_or_drop(_password, sizeof(_password), password, "mqtt password");
 
-    // set the packet size before connect  doing it after can leave publish refusing messages
     if (_mqtt_client.setBufferSize(MQTT_BUFFER_SIZE)) {
     } else {
         Serial.print("\txx mqtt packet buffer stayed at ");
@@ -62,11 +57,9 @@ void Mqtt::maintain() {
         if (_is_first_connect || millis() - _retry_timer >= MQTT_RETRY_INTERVAL) {
             Serial.println("\tmqtt connecting...");
 
-            // insecure means no login  the username is still used in topics
             #ifdef ALLOW_INSECURE_MQTT
                 bool connected = _mqtt_client.connect(_device_id);
             #else
-                // no username means no login so send neither
                 const char * user = has_username() ? _username : nullptr;
                 const char * pass = has_username() ? _password : nullptr;
                 bool connected = _mqtt_client.connect(_device_id, user, pass);
@@ -102,7 +95,6 @@ void Mqtt::report_disconnect() {
 }
 
 
-// append n characters  returns false if the result would not fit
 static bool _append_n(char * output, size_t output_len, size_t * wrote, const char * src, size_t n) {
 	if (output == nullptr || wrote == nullptr) return false;
 	if (*wrote + n >= output_len) return false;
@@ -112,8 +104,6 @@ static bool _append_n(char * output, size_t output_len, size_t * wrote, const ch
 }
 
 
-// leave output empty when the topic does not fit so we never publish or subscribe to a chopped topic
-// leading ~/ is the username  leading ~/~/ is username/device  @ as a whole segment is the device id
 bool Mqtt::_build_topic(const char * topic, char * output, size_t output_len) {
 	if (output == nullptr || output_len == 0) return false;
 	output[0] = '\0';
@@ -140,7 +130,6 @@ bool Mqtt::_build_topic(const char * topic, char * output, size_t output_len) {
 			wrote = strlcpy(output, _username, output_len);
 			wrote = strlcat(output, "/", output_len);
 		} else {
-			// no username so the leading ~/ is dropped
 			wrote = 0;
 		}
 	} else {
@@ -154,7 +143,6 @@ bool Mqtt::_build_topic(const char * topic, char * output, size_t output_len) {
 		return false;
 	}
 
-	// replace @ only when it is a whole segment  temp@desk stays literal
 	const char * p = rest;
 	while (*p) {
 		const char * start = p;
