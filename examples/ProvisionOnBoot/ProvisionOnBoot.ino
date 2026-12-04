@@ -3,8 +3,8 @@
 
 #define WIFI_SSID  "your-wifi-name"
 #define WIFI_PASS  "your-wifi-password"
-#define MQTT_USER  ""      // found in the Settings tab of the OhioIoT app
-#define MQTT_PASS  ""  // found in the Settings tab of the OhioIoT app
+#define MQTT_USER  "your-mqtt-username"      // found in the Settings tab of the OhioIoT app
+#define MQTT_PASS  "your-mqtt-password"      // found in the Settings tab of the OhioIoT app
 
 void setup() {
 
