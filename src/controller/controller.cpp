@@ -137,13 +137,13 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 
 		return true;
 	});
-
-	settings.set_failure_handler([](const char* text) {
-		static unsigned long last_report = 0;
-		if (millis() - last_report < 3000) return;
-		last_report = millis();
-		mqtt.publish("~/~/messages/post", text);
-	});
+	// 
+	// settings.set_failure_handler([](const char* text) {
+	// 	static unsigned long last_report = 0;
+	// 	if (millis() - last_report < 3000) return;
+	// 	last_report = millis();
+	// 	mqtt.publish("~/~/messages/post", text);
+	// });
 
 	mqtt.set_std_callback(router.main_handler);
 
@@ -205,7 +205,12 @@ void Controller::loop() {
 	
 	wifi_was_connected = wifi_tools.is_connected;
 	mqtt_was_connected = mqtt.is_connected;
-	
+
+	ota.check();
+
+	_handle_ota_reporting();
+
+	ota.rollback_if_not_verified_within_time();
 	if (provisioner.pin_is_pulled()) {
 		Serial.println("\t.. provisioning pin is pulled");
 		mqtt.report_disconnect();
@@ -213,12 +218,6 @@ void Controller::loop() {
 		provisioner.store_creds(wifi_ssid, wifi_pass);
 		wifi_tools.begin(wifi_ssid, wifi_pass);
 	}
-
-	ota.check();
-
-	_handle_ota_reporting();
-
-	ota.rollback_if_not_verified_within_time();
 
 }
 

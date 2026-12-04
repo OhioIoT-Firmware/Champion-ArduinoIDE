@@ -289,7 +289,6 @@ has	KEYWORD2
 key_at	KEYWORD2
 print	KEYWORD2
 set	KEYWORD2
-set_failure_handler	KEYWORD2
 value_at	KEYWORD2
 
 # Constants (LITERAL1)

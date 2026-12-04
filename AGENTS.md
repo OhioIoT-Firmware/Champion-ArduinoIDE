@@ -38,11 +38,11 @@ The `router` sees each message first.  Anything it doesn't claim falls through t
 - Command handler, set with `router.set_command_handler(handler)`: `bool handler(const char * name, const char * payload, char * error)`.  Return true when the command is yours.  Leave `error` empty for success, or write the reason into it for failure.  The router then publishes `~/~/response/command/[{code}/]success` or `.../fail` with the error text.  Returning false means "not mine": no response, and the message falls through to your handler.
 - `~/~/clear_counters` clears the event counters.  `~/~/restart` restarts the device.
 - The monitor publishes device identity and a heartbeat to `~/~/status` on its own.
+- OTA: the app starts an update on `~/~/ota/{group}`.  The download runs in the background inside `controller.loop()`.  New firmware is accepted once it reaches MQTT, and it rolls back if that doesn't happen within 10 minutes.
 
 ## Champion features
 
 - Provisioner: `controller.setup(MQTT_USER, MQTT_PASS);` with no WiFi values opens a WiFi setup portal (access point `DEVICE PROVISIONING`) when no WiFi login is saved.  `provisioner.set_pin(pin);` reopens it when that pin is held low for 3 seconds.
-- OTA: the app starts an update on `~/~/ota/{group}`.  The download runs in the background inside `controller.loop()`.  New firmware is accepted once it reaches MQTT, and it rolls back if that doesn't happen within 10 minutes.
 - Settings: a `SettingRow` table ending in `{ nullptr, nullptr }`, passed to `settings.begin(table, on_change);`.  Values are saved in NVS and can be changed from the app.  Keys are 15 characters at most.
 - Power: `power.save();` for low-power connected mode, or `power.sleep(seconds);` for deep sleep.  Waking from deep sleep restarts the sketch from `setup()`.
 

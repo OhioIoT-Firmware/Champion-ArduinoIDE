@@ -191,9 +191,9 @@ bool Settings::convert_to_bool(const char * buffer) {
 }
 
 
-void Settings::set_failure_handler(SettingsFailureHandler h) {
-	_on_failure = h;
-}
+// void Settings::set_failure_handler(SettingsFailureHandler h) {
+// 	_on_failure = h;
+// }
 
 
 void Settings::_report_failure(const char * buffer, const char * detail) {

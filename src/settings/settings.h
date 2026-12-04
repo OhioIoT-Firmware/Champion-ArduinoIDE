@@ -22,7 +22,7 @@ struct SettingRow {
 
 
 using SettingsChangedHandler = void (*)();
-using SettingsFailureHandler = void (*)(const char *);
+// using SettingsFailureHandler = void (*)(const char *);
 
 
 class Settings {
@@ -43,7 +43,7 @@ class Settings {
 
 		bool set(const char * key, const char * value);
 
-		void set_failure_handler(SettingsFailureHandler);
+		// void set_failure_handler(SettingsFailureHandler);
 
 		int				count();
 		const char *	key_at(int index);
@@ -59,7 +59,7 @@ class Settings {
 		int						_count = 0;
 
 		SettingsChangedHandler	_on_change = nullptr;
-		SettingsFailureHandler	_on_failure = nullptr;
+		// SettingsFailureHandler	_on_failure = nullptr;
 
 		int		_find(const char * key);
 		bool	_key_is_valid(const char * key);
