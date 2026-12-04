@@ -3,12 +3,9 @@
 #include "metrics/metrics.h"
 
 #include "Arduino.h"
-#include <esp_arduino_version.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
 #include <esp_app_desc.h>
-#endif
 
 
 // this is the hash of the running bytes not the bin file so sha256sum of the bin will not match
@@ -17,12 +14,7 @@
 void Metrics::_check_firmware(void) {
 
 	// gather the timestamp first so it is set even if the hash read fails
-	// core 3 renamed this so drop the else once core 2 support ends
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
 	const esp_app_desc_t * desc = esp_app_get_description();
-#else
-	const esp_app_desc_t * desc = esp_ota_get_app_description();
-#endif
 	size_t built_len = strlcpy(fw_built, desc->date, sizeof(fw_built));
 	built_len = strlcat(fw_built, " ", sizeof(fw_built));
 	built_len = strlcat(fw_built, desc->time, sizeof(fw_built));

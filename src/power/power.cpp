@@ -24,11 +24,7 @@ void Power::save() {
 	
 	setCpuFrequencyMhz(cpu_mhz);
 
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
-	esp_pm_config_t       pm_config = {        // idf 5 is core 3
-#else
-	esp_pm_config_esp32_t pm_config = {        // idf 4 is core 2
-#endif
+	esp_pm_config_t pm_config = {
 		.max_freq_mhz       = cpu_mhz,
 		.min_freq_mhz       = cpu_mhz,
 		.light_sleep_enable = true

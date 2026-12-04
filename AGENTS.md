@@ -48,12 +48,12 @@ The `router` sees each message first.  Anything it doesn't claim falls through t
 
 ## Requirements
 
-- PlatformIO defaults to `espressif32@8.0.0` (Arduino core 3.3.12).  `espressif32@7.1.3` (core 2.0.17) is the commented alternative.  Arduino IDE: esp32 boards package 3.3.12 (recommended), or 2.0.17.
+- PlatformIO defaults to `espressif32@8.0.0` (Arduino core 3.3.12).  Arduino IDE: esp32 boards package 3.3.12.  Core 2 is not supported.
 - PubSubClient 2.8 or later.
 
 ## Common mistakes to check
 
-- Wrong core: Arduino IDE should use 3.3.12 (recommended) or 2.0.17.  PlatformIO should stay on the pinned `espressif32@8.0.0`, or the commented `7.1.3` alternative.
+- Wrong core: Arduino IDE should use 3.3.12.  PlatformIO should stay on the pinned `espressif32@8.0.0`.
 - `controller.loop()` missing from `loop()`.
 - `delay()` or other blocking code in `loop()`, so `controller.loop()` runs rarely and connections drop.  Time work with `millis()`.
 - Publishing before `mqtt.is_connected` is true, including from `setup()`.  MQTT connects later, inside `controller.loop()`.

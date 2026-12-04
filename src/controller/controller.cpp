@@ -106,6 +106,23 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 		ESP.restart();
 	});
 
+	router.set_ota_handler([](const char* group_name, const char* auth_key) {
+		ota.update_firmware(group_name, auth_key);
+	});
+
+	router.set_ota_abort_handler([]() {
+		ota.abort();
+	});
+
+	router.set_ota_accept_handler([]() {
+		ota.mark_firmware_as_valid();
+		mqtt.publish("~/~/response/ota/accepted", ota.get_ota_group());
+	});
+
+	router.set_ota_rollback_handler([]() {
+		ota.rollback_and_reboot();
+	});
+
 	router.set_settings_handler([](const char* key, const char* value) {
 
 		settings.set(key, value);
@@ -126,23 +143,6 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 		if (millis() - last_report < 3000) return;
 		last_report = millis();
 		mqtt.publish("~/~/messages/post", text);
-	});
-
-	router.set_ota_handler([](const char* group_name, const char* auth_key) {
-		ota.update_firmware(group_name, auth_key);
-	});
-
-	router.set_ota_abort_handler([]() {
-		ota.abort();
-	});
-
-	router.set_ota_accept_handler([]() {
-		ota.mark_firmware_as_valid();
-		mqtt.publish("~/~/response/ota/accepted", ota.get_ota_group());
-	});
-
-	router.set_ota_rollback_handler([]() {
-		ota.rollback_and_reboot();
 	});
 
 	mqtt.set_std_callback(router.main_handler);
