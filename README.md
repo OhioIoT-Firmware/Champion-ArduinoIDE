@@ -117,6 +117,22 @@ The library is laid out like this.
 examples/
     Basic/
         Basic.ino
+    Publish/
+        Publish.ino
+    Subscribe/
+        Subscribe.ino
+    Commands/
+        Commands.ino
+    Settings/
+        Settings.ino
+    DeepSleep/
+        DeepSleep.ino
+    LightSleep/
+        LightSleep.ino
+    ProvisionOnBoot/
+        ProvisionOnBoot.ino
+    ProvisionWithPin/
+        ProvisionWithPin.ino
 src/
     OhioIoT-Champion.h
     controller/

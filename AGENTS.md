@@ -11,6 +11,7 @@ This is the **Champion** tier.  Tiers stack: Minimalist, then Scaler, then Champ
 ## Files that matter
 
 - `examples/Basic/Basic.ino`: the starting sketch, with the four WiFi and MQTT values at the top.
+- `examples/<Name>/<Name>.ino`: other sample sketches for this tier, opened the same way from File -> Examples.
 - `src/OhioIoT-Champion.h`: the one header a sketch includes.
 - `src/controller/`: the controller.  It runs the modules from `setup()` and `loop()`.
 - `src/<module>/`: one folder per module.
