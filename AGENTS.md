@@ -24,9 +24,9 @@ A user's own `.ino` lives in their sketch folder, not in this repo.  Read it aga
 - Include: `#include <OhioIoT-Champion.h>` brings in `controller`, `mqtt`, and every module in this tier.
 - In `setup()`: `controller.setup(WIFI_SSID, WIFI_PASS, MQTT_USER, MQTT_PASS);` then `mqtt.set_subscriptions(list);` and `mqtt.set_callback(handler);`.
 - In `loop()`: call `controller.loop();` on every pass.  It keeps WiFi and MQTT up and delivers incoming messages.
-- A subscription list ends with `nullptr`: `static const char * list[] = { "~/~/inbox", nullptr };`.
-- Handler: `void handler(char * topic, char * payload)`.  `topic` arrives fully expanded.
-- Topic shorthand: `~/` becomes `{mqtt_user}/`, and `~/~/` becomes `{mqtt_user}/{device_id}/` (this device).  `~/+/inbox` subscribes to `inbox` on all your devices.
+- A subscription list ends with `nullptr`: `static const char * list[] = { "~/inbox", nullptr };`.
+- Handler: `void handler(char * topic, char * payload)`.  The handler receives the full topic, not the shorthand.  Compare it with `mqtt.matches(topic, "~/inbox")`.
+- Topic shorthand: `~/` becomes `{mqtt_user}/`, and `~/~/` becomes `{mqtt_user}/{device_id}/` (this device).  `@` as a whole segment (between slashes or at the start or end) is the device id, so `@/inbox` becomes `{device_id}/inbox` and `~/sensors/@/temp` becomes `{mqtt_user}/sensors/{device_id}/temp`.  `temp@desk` is left as written.  `~/+/inbox` subscribes to `inbox` on all your devices.
 - `mqtt.publish(topic, value)` takes text, int, float, or bool.  `~/~/numb/{graph}/{field}` makes an automatic graph.
 - Publish only when `mqtt.is_connected` is true.  A publish while disconnected is dropped.
 - The SDK never calls `Serial.begin()`.  The sketch does.

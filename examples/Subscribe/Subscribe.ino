@@ -9,11 +9,10 @@
 
 
 static const char * subscription_list[] = {
-	"~/~/inbox",
+	"~/inbox",
 	nullptr
 };
 
-// runs for every message that arrives on a topic above
 void messageHandler(char * topic, char * payload) {
 	Serial.println(payload);
 }

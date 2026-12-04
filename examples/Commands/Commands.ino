@@ -15,7 +15,6 @@ static const char * command_namespaces[] = {
 };
 
 
-// runs for every command that arrives
 // return true if the command is yours; leave error empty on success or write a reason into it on failure
 // return false if the command is not yours
 bool commandHandler(const char * command, const char * payload, char * error) {

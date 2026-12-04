@@ -41,6 +41,8 @@ class Mqtt {
 
         bool has_username() const { return _username[0] != '\0'; }
 
+		bool matches(const char * topic, const char * pattern);
+
         void publish(const char *, const char *);
         void publish(const char *, float);
         void publish(const char *, int);
